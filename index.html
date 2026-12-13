@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Vibrant Wellness | Interactive Digital Health Experience</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <div class="bg" aria-hidden="true">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+    <div class="lines"></div>
+    <div class="grid-lines" aria-hidden="true"><span class="v"></span><span class="h"></span><span class="cross c1"></span><span class="cross c2"></span></div>
+    <div class="bokeh" id="bokeh"></div>
+    <div class="grain" aria-hidden="true"></div>
+  </div>
+
+  <canvas id="gl" aria-label="Interactive 3D human body"></canvas>
+  <div class="hotspots" id="hotspots"></div>
+  <div class="hs-label" id="hsLabel" aria-hidden="true"></div>
+  <div class="tips" id="tips"></div>
+
+  <section class="hero" id="hero" aria-label="Personalized Wellness">
+    <div class="hero-copy">
+      <img class="hero-logo" src="/assets/logoWhite.svg" alt="Vibrant Wellness">
+      <h1 class="hero-title">
+        <span class="line"><span class="word" data-word="Personalized"></span><span class="ghost" aria-hidden="true">Personalized</span></span>
+        <span class="line"><span class="word" data-word="Wellness"></span><span class="ghost" aria-hidden="true">Wellness</span></span>
+      </h1>
+    </div>
+    <ul class="hero-features">
+      <li><img src="/assets/dots.svg" alt="">High Quality Labs</li>
+      <li><img src="/assets/dots.svg" alt="">Proprietary Technology</li>
+      <li><img src="/assets/dots.svg" alt="">Science &amp; Research</li>
+      <li><img src="/assets/dots.svg" alt="">Advanced Software</li>
+    </ul>
+    <div class="hero-cta">
+      <button class="start" id="startBtn" aria-label="Start Experience">
+        <span class="pulse"></span>
+        <span class="inner"><span class="grad"></span><span class="label" data-text="Start Experience"></span></span>
+      </button>
+    </div>
+  </section>
+
+  <header class="topbar" id="topbar">
+    <button class="circle-btn" id="backBtn" aria-label="Go back" hidden>
+      <span class="halo"></span>
+      <span class="face"><svg viewBox="0 0 8 12" fill="none" aria-hidden="true"><path d="M7 1L2 6l5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </button>
+    <div class="switcher" id="switcher" data-body="female">
+      <div class="track">
+        <span class="knob" aria-hidden="true"></span>
+        <button data-body="female" class="active" aria-pressed="true">female <img src="/assets/female.svg" alt=""></button>
+        <button data-body="male" aria-pressed="false">male <img src="/assets/male.svg" alt=""></button>
+      </div>
+    </div>
+    <img class="top-logo" id="topLogo" src="/assets/logoDark.svg" alt="Vibrant Wellness">
+    <img class="top-mark mobile-only" id="topMark" src="/assets/logoMark.svg" alt="Vibrant Wellness">
+  </header>
+
+  <aside class="cats" id="cats" aria-label="Explore categories">
+    <button class="cats-head mobile-only" id="sheetToggle" aria-expanded="false">
+      <span class="t">Explore categories</span>
+      <span class="tg" aria-hidden="true"><svg width="16" height="10" viewBox="0 0 16 10" fill="none"><path d="M1 8.5L8 1.5l7 7" stroke="#282f3c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </button>
+    <p class="cats-title">Explore categories</p>
+    <div class="cats-list" id="catsList"></div>
+  </aside>
+
+  <div class="bottombar" id="bottombar">
+    <div class="tile"><img id="barIcon" src="" alt=""><b id="barName">Neurology</b></div>
+    <div class="arrows">
+      <button class="arrow" id="prevBtn" aria-label="Previous category">
+        <svg viewBox="0 0 16 24" fill="none" aria-hidden="true"><path d="M13 2L3 12l10 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="alt"><i>PREV</i><b id="prevName">Longevity</b></span>
+      </button>
+      <button class="arrow" id="nextBtn" aria-label="Next category">
+        <svg viewBox="0 0 16 24" fill="none" aria-hidden="true"><path d="M3 2l10 10L3 22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="alt"><i>NEXT</i><b id="nextName">Cardiovascular</b></span>
+      </button>
+    </div>
+  </div>
+
+  <section class="story" id="story" aria-hidden="true">
+    <div class="story-head" id="storyHead">
+      <span class="story-label" id="storyLabel">Neural Zoomer Plus:</span>
+      <div class="story-tabs" id="storyTabs" role="tablist"></div>
+    </div>
+    <div class="report-panel" id="reportPanel">
+      <div class="report-scroll" id="reportScroll" tabindex="0"></div>
+      <div class="report-progress" aria-hidden="true"><i id="reportProgress"></i></div>
+    </div>
+    <div class="story-lens" id="storyLens" aria-hidden="true">
+      <video id="lensVideo" muted loop playsinline preload="none"></video>
+      <span class="lens-orb a"></span><span class="lens-orb b"></span><span class="lens-orb c"></span>
+    </div>
+  </section>
+
+  <button class="sound" id="sound" aria-pressed="false">
+    <span class="wave" id="soundWave" aria-hidden="true"></span>
+    <span class="tag">Sound off</span>
+  </button>
+  <audio id="music" src="/audio/Music.mp3" loop preload="none"></audio>
+
+  <a class="credit" href="https://noomoagency.com/" target="_blank" rel="noopener">created by <img src="/assets/logoNoomo.svg" alt="noomo agency"></a>
+
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="pl-wrap">
+      <div class="pl-blur"></div>
+      <div class="pl-purple"></div>
+      <div class="pl-ring"></div><div class="pl-ring r2"></div><div class="pl-ring r3"></div>
+      <img class="pl-logo" src="/assets/logoMark.svg" alt="">
+    </div>
+  </div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
