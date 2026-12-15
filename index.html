@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Vibrant Wellness | Interactive Digital Health Experience</title>
-<link rel="icon" href="/assets/favicon.png">
-<link rel="stylesheet" href="/src/style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive blood test report: tap any part of the body to see your results, what they mean and suggestions to discuss with your doctor.">
+<meta name="theme-color" content="#dfe9ff">
+<title>Lumenra Diagnostics | Interactive Health Report</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -18,23 +20,24 @@
   </div>
 
   <canvas id="gl" aria-label="Interactive 3D human body"></canvas>
+  <p class="gl-notice" id="glNotice" hidden>The 3D body isn't available on this device. Every report is still here: choose a category to open it.</p>
   <div class="hotspots" id="hotspots"></div>
   <div class="hs-label" id="hsLabel" aria-hidden="true"></div>
   <div class="tips" id="tips"></div>
 
   <section class="hero" id="hero" aria-label="Personalized Wellness">
     <div class="hero-copy">
-      <img class="hero-logo" src="/assets/logoWhite.svg" alt="Vibrant Wellness">
+      <img class="hero-logo" src="assets/logoWhite.svg" alt="Lumenra Diagnostics">
       <h1 class="hero-title">
         <span class="line"><span class="word" data-word="Personalized"></span><span class="ghost" aria-hidden="true">Personalized</span></span>
         <span class="line"><span class="word" data-word="Wellness"></span><span class="ghost" aria-hidden="true">Wellness</span></span>
       </h1>
     </div>
     <ul class="hero-features">
-      <li><img src="/assets/dots.svg" alt="">High Quality Labs</li>
-      <li><img src="/assets/dots.svg" alt="">Proprietary Technology</li>
-      <li><img src="/assets/dots.svg" alt="">Science &amp; Research</li>
-      <li><img src="/assets/dots.svg" alt="">Advanced Software</li>
+      <li><img src="assets/dots.svg" alt="">High Quality Labs</li>
+      <li><img src="assets/dots.svg" alt="">Proprietary Technology</li>
+      <li><img src="assets/dots.svg" alt="">Science &amp; Research</li>
+      <li><img src="assets/dots.svg" alt="">Advanced Software</li>
     </ul>
     <div class="hero-cta">
       <button class="start" id="startBtn" aria-label="Start Experience">
@@ -52,12 +55,12 @@
     <div class="switcher" id="switcher" data-body="female">
       <div class="track">
         <span class="knob" aria-hidden="true"></span>
-        <button data-body="female" class="active" aria-pressed="true">female <img src="/assets/female.svg" alt=""></button>
-        <button data-body="male" aria-pressed="false">male <img src="/assets/male.svg" alt=""></button>
+        <button data-body="female" class="active" aria-pressed="true">female <img src="assets/female.svg" alt=""></button>
+        <button data-body="male" aria-pressed="false">male <img src="assets/male.svg" alt=""></button>
       </div>
     </div>
-    <img class="top-logo" id="topLogo" src="/assets/logoDark.svg" alt="Vibrant Wellness">
-    <img class="top-mark mobile-only" id="topMark" src="/assets/logoMark.svg" alt="Vibrant Wellness">
+    <img class="top-logo" id="topLogo" src="assets/logoDark.svg" alt="Lumenra Diagnostics">
+    <img class="top-mark mobile-only" id="topMark" src="assets/logoMark.svg" alt="Lumenra Diagnostics">
   </header>
 
   <aside class="cats" id="cats" aria-label="Explore categories">
@@ -83,13 +86,13 @@
     </div>
   </div>
 
-  <section class="story" id="story" aria-hidden="true">
+  <section class="story" id="story" aria-hidden="true" inert>
     <div class="story-head" id="storyHead">
-      <span class="story-label" id="storyLabel">Neural Zoomer Plus:</span>
+      <span class="story-label" id="storyLabel"></span>
       <div class="story-tabs" id="storyTabs" role="tablist"></div>
     </div>
     <div class="report-panel" id="reportPanel">
-      <div class="report-scroll" id="reportScroll" tabindex="0"></div>
+      <div class="report-scroll" id="reportScroll" tabindex="0" role="tabpanel"></div>
       <div class="report-progress" aria-hidden="true"><i id="reportProgress"></i></div>
     </div>
     <div class="story-lens" id="storyLens" aria-hidden="true">
@@ -102,19 +105,19 @@
     <span class="wave" id="soundWave" aria-hidden="true"></span>
     <span class="tag">Sound off</span>
   </button>
-  <audio id="music" src="/audio/Music.mp3" loop preload="none"></audio>
+  <audio id="music" src="audio/Music.mp3" loop preload="none"></audio>
 
-  <a class="credit" href="https://noomoagency.com/" target="_blank" rel="noopener">created by <img src="/assets/logoNoomo.svg" alt="noomo agency"></a>
+  <span class="credit">Sample report · for demonstration</span>
 
   <div class="preloader" id="preloader" aria-hidden="true">
     <div class="pl-wrap">
       <div class="pl-blur"></div>
       <div class="pl-purple"></div>
       <div class="pl-ring"></div><div class="pl-ring r2"></div><div class="pl-ring r3"></div>
-      <img class="pl-logo" src="/assets/logoMark.svg" alt="">
+      <img class="pl-logo" src="assets/logoMark.svg" alt="">
     </div>
   </div>
 </div>
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>

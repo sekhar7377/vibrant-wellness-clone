@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import gsap from 'gsap';
-import { CATEGORIES, REPORTS } from './reports.js';
+import { CATEGORIES, getReport, BRAND_NAME } from './reports.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -88,7 +88,7 @@ const ANCHOR = {
     const b = document.createElement('button');
     b.className = 'cat';
     b.dataset.index = i;
-    b.innerHTML = `<img src="/assets/${c.icon}.svg" alt=""><span>${c.name}</span>
+    b.innerHTML = `<img src="assets/${c.icon}.svg" alt=""><span>${c.name}</span>
       <svg class="chev" viewBox="0 0 8 12" fill="none" aria-hidden="true"><path d="M1 1l5 5-5 5" stroke="#282f3c" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     b.addEventListener('click', () => { closeSheet(); openCategory(i); });
     b.addEventListener('mouseenter', () => { hoverCat = i; });
@@ -148,6 +148,7 @@ function adaptQuality(dt) {
 }
 
 function setState(s) { state = s; }
+function reportAt(tip, i) { return getReport(tip.tabs[i].report, currentBody); }
 
 function showHsLabel(i) {
   hsIndex = i;
@@ -164,6 +165,7 @@ function showBody() {
   setState('body');
   el.hero.style.opacity = '0';
   el.hero.style.pointerEvents = 'none';
+  el.hero.inert = true;
   el.tips.classList.remove('on');
   el.topbar.classList.add('on');
   el.topLogo.classList.add('on');
@@ -185,7 +187,7 @@ function closeSheet() { el.cats.classList.remove('open'); $('#sheetToggle').setA
 function updateBar(i) {
   const c = CATEGORIES[i];
   el.barName.textContent = c.name;
-  el.barIcon.src = `/assets/${c.icon}.svg`;
+  el.barIcon.src = `assets/${c.icon}.svg`;
   el.prevName.textContent = CATEGORIES[(i + CATEGORIES.length - 1) % CATEGORIES.length].name;
   el.nextName.textContent = CATEGORIES[(i + 1) % CATEGORIES.length].name;
 }
@@ -196,6 +198,7 @@ function openCategory(i, tipIndex = 0) {
   setState('category');
   el.hero.style.opacity = '0';
   el.hero.style.pointerEvents = 'none';
+  el.hero.inert = true;
   el.topbar.classList.add('on');
   el.topLogo.classList.add('on');
   $('#topMark').classList.add('on');
@@ -225,34 +228,33 @@ function renderTips(i) {
     b.addEventListener('click', () => openStory(i, k));
     el.tips.appendChild(b);
   });
+  measureTips();
+}
+
+function measureTips() {
+  [...el.tips.children].forEach(t => { t._w = t.offsetWidth || 220; });
 }
 
 /* ---------------- report rendering ---------------- */
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 function sectionHTML(s) {
   if (s.type === 'text') {
     return `<section class="r-sec">${s.heading ? `<h2>${esc(s.heading)}</h2>` : ''}${s.paras.map(p => `<p>${esc(p)}</p>`).join('')}</section>`;
   }
   if (s.type === 'video') {
-    return `<section class="r-sec r-video-wrap"><div class="r-video"><video src="${s.src}" muted loop playsinline preload="metadata"></video></div></section>`;
+    const src = s.src || (CATEGORIES[activeCat].tips[activeTip] || {}).video;
+    if (!src) return '';
+    return `<section class="r-sec r-video-wrap"><div class="r-video"><video src="${src}" muted loop playsinline preload="metadata" aria-hidden="true"></video></div></section>`;
   }
   if (s.type === 'biomarkers') {
-    const rows = s.rows.map(r => `<div class="bio-row"><div><div class="bio-name">${esc(r.name)}</div><div class="bio-desc">${esc(r.desc)}</div></div><div class="bio-tag ${r.state}">${esc(r.value)}</div></div>`).join('');
+    const rows = s.rows.map(r => `<div class="bio-row"><div><div class="bio-name">${esc(r.name)}</div><div class="bio-desc">${esc(r.desc)}</div></div><div class="bio-tag ${r.state}" title="${esc(r.label || '')}"><span>${esc(r.value)}</span>${r.label ? `<span class="sr-only"> (${esc(r.label)})</span>` : ''}</div></div>`).join('');
     return `<section class="r-sec"><h2>${esc(s.heading)}</h2><div class="bio-card">${rows}</div></section>`;
-  }
-  if (s.type === 'protocol') {
-    const cards = s.items.map(it => `<article class="proto-card"><div class="proto-head"><b>${esc(it.name)}</b><b>${esc(it.dose)}</b></div><div class="proto-body">${it.notes.map(n => `<p>${esc(n)}</p>`).join('')}</div></article>`).join('');
-    return `<section class="r-sec"><h2>${esc(s.heading)}</h2>${cards}</section>`;
   }
   if (s.type === 'list') {
     return `<section class="r-sec"><h2>${esc(s.heading)}</h2><ul class="r-list">${s.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></section>`;
   }
-  if (s.type === 'image') {
-    const src = s.src.replace(/^\//, '/');
-    return `<section class="r-sec"><h2>${esc(s.heading)}</h2><div class="r-image"><img src="${src}" alt="Sample report QR code"><p>Scan to explore the full<br>sample report</p></div></section>`;
-  }
-  if (s.type === 'note') return `<div class="r-note">${esc(s.text)}</div>`;
+  if (s.type === 'note') return `<div class="r-note${s.tone ? ' ' + s.tone : ''}"${s.tone === 'critical' ? ' role="alert"' : ''}>${esc(s.text)}</div>`;
   return '';
 }
 
@@ -276,8 +278,6 @@ function revealReportBlocks() {
   });
   const rows = el.reportScroll.querySelectorAll('.bio-row');
   if (rows.length) gsap.fromTo(rows, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05, ease: 'power2.out', delay: 0.45 });
-  const cards = el.reportScroll.querySelectorAll('.proto-card');
-  if (cards.length) gsap.fromTo(cards, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.55, stagger: 0.06, ease: 'power2.out', delay: 0.4 });
 }
 
 function stopReportVideos() {
@@ -286,7 +286,7 @@ function stopReportVideos() {
 
 function renderReport(report, animate = true, label = '') {
   stopReportVideos();
-  const html = `<h1>${esc(report.title)}</h1><p class="r-sub">${esc(report.tag || label || 'Vibrant Wellness')}</p><hr>` +
+  const html = `<h1>${esc(report.title)}</h1><p class="r-sub">${esc(report.tag || label || BRAND_NAME)}</p><hr>` +
     report.sections.map(sectionHTML).join('');
   el.reportScroll.style.scrollBehavior = 'auto';
   el.reportScroll.innerHTML = html;
@@ -326,12 +326,14 @@ function openStory(catIndex, tipIndex = 0) {
   el.tips.classList.remove('on');
   el.story.classList.add('on');
   el.story.setAttribute('aria-hidden', 'false');
+  el.story.inert = false;
   el.bottombar.classList.remove('on');
   el.cats.classList.remove('on');
   el.switcher.classList.remove('on');
   el.back.hidden = false;
   renderTabs(tip);
-  renderReport(REPORTS[tip.tabs[0].report], true, tip.label);
+  el.reportScroll.setAttribute('aria-labelledby', 'storyTab0');
+  renderReport(reportAt(tip, 0), true, tip.label);
   setLens(tip.video);
   setOrgan(catIndex);
   applyView();
@@ -344,7 +346,7 @@ function openStory(catIndex, tipIndex = 0) {
 }
 
 function renderTabs(tip) {
-  el.storyLabel.textContent = (REPORTS[tip.tabs[0].report].tag || tip.label) + ':';
+  el.storyLabel.textContent = tip.label + ':';
   el.storyTabs.innerHTML = '';
   tip.tabs.forEach((t, i) => {
     const b = document.createElement('button');
@@ -352,6 +354,8 @@ function renderTabs(tip) {
     b.textContent = t.label;
     b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', String(i === activeTab));
+    b.setAttribute('aria-controls', 'reportScroll');
+    b.id = 'storyTab' + i;
     b.addEventListener('click', () => selectTab(i));
     el.storyTabs.appendChild(b);
   });
@@ -365,7 +369,9 @@ function selectTab(i) {
     b.classList.toggle('active', k === i);
     b.setAttribute('aria-selected', String(k === i));
   });
-  const report = REPORTS[tip.tabs[i].report];
+  el.reportScroll.setAttribute('aria-labelledby', 'storyTab' + i);
+  const report = reportAt(tip, i);
+  gsap.killTweensOf(el.reportScroll);
   if (!reduceMotion) {
     gsap.to(el.reportScroll, {
       autoAlpha: 0, y: -14, duration: 0.22, ease: 'power1.in', onComplete: () => {
@@ -376,9 +382,16 @@ function selectTab(i) {
   } else renderReport(report, false, tip.label);
 }
 
+function rerenderStory() {
+  const tip = CATEGORIES[activeCat].tips[activeTip];
+  if (!tip) return;
+  renderReport(reportAt(tip, activeTab), false, tip.label);
+}
+
 function hideStory() {
   el.story.classList.remove('on');
   el.story.setAttribute('aria-hidden', 'true');
+  el.story.inert = true;
   stopReportVideos();
   if (el.lensVideo.src) { el.lensVideo.pause(); el.lensVideo.removeAttribute('src'); el.lensVideo.load(); }
 }
@@ -434,7 +447,15 @@ $$('#switcher button').forEach(b => b.addEventListener('click', () => {
   switchBody(body);
 }));
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') goBack();
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if (e.key === 'Escape') {
+    if (el.cats.classList.contains('open')) { closeSheet(); return; }
+    goBack();
+    return;
+  }
+  if (state === 'hero') return;
   if (state === 'story' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
     const tabs = CATEGORIES[activeCat].tips[activeTip].tabs;
     if (tabs.length > 1) {
@@ -447,7 +468,7 @@ document.addEventListener('keydown', e => {
     if (state === 'body') openCategory(dir > 0 ? 0 : CATEGORIES.length - 1);
     else openCategory((activeCat + dir + CATEGORIES.length) % CATEGORIES.length, 0);
   }
-  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !el.cats.contains(t)) {
     if (state === 'category' && CATEGORIES[activeCat].tips.length > 1) {
       e.preventDefault();
       openCategory(activeCat, (activeTip + (e.key === 'ArrowDown' ? 1 : -1) + CATEGORIES[activeCat].tips.length) % CATEGORIES[activeCat].tips.length);
@@ -461,6 +482,8 @@ addEventListener('pointermove', e => { pointer.tx = e.clientX / innerWidth; poin
 let renderer, scene, camera, bodyGroup, organRoot;
 const organGroups = {};
 let ready = false;
+let noGL = false;
+let bodiesReady = Promise.resolve();
 let currentBody = 'female';
 const bodyMeshes = { female: null, male: null };
 let organIndex = -1;
@@ -498,7 +521,8 @@ function applyView() {
 
 function initScene() {
   renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MAX_DPR));
+  curDPR = Math.min(devicePixelRatio || 1, MAX_DPR);
+  renderer.setPixelRatio(curDPR);
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.96;
@@ -550,8 +574,9 @@ function initScene() {
 
 function onResize() {
   if (!renderer) return;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, MAX_DPR));
+  renderer.setPixelRatio(Math.min(curDPR, devicePixelRatio || 1, MAX_DPR));
   renderer.setSize(innerWidth, innerHeight, false);
+  measureTips();
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   applyView();
@@ -561,6 +586,7 @@ function noiseTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
+  if (!g) return null;
   const img = g.createImageData(128, 128);
   for (let i = 0; i < img.data.length; i += 4) {
     const v = 150 + Math.random() * 90;
@@ -607,14 +633,19 @@ function loadModel(url) {
   return new Promise((res, rej) => loader.load(url, gltf => res(gltf.scene), undefined, rej));
 }
 
+let switchToken = 0;
 async function switchBody(which) {
-  if (!ready) return;
+  const token = ++switchToken;
+  currentBody = which;
+  if (state === 'story') rerenderStory();
+  if (noGL) return;
+  try { await bodiesReady; } catch (e) { /* fall through and try a direct load */ }
   if (!bodyMeshes[which]) {
-    try { bodyMeshes[which] = await loadModel('/models/' + (which === 'female' ? 'skinF.glb' : 'skinMB2.glb')); }
+    try { bodyMeshes[which] = prepBody(await loadModel('models/' + (which === 'female' ? 'skinF.glb' : 'skinMB2.glb'))); }
     catch (e) { return; }
   }
-  bodyMeshes[currentBody].visible = false;
-  currentBody = which;
+  if (token !== switchToken) return;
+  Object.entries(bodyMeshes).forEach(([k, m]) => { if (m && k !== which) m.visible = false; });
   const nb = prepBody(bodyMeshes[which]);
   nb.visible = state !== 'story';
   nb.traverse(o => { if (o.isMesh) o.material = sharedBodyMat; });
@@ -626,6 +657,7 @@ async function switchBody(which) {
 
 function loop(t) {
   requestAnimationFrame(loop);
+  if (!renderer || document.hidden) return;
   const dt = Math.min(0.05, (t - (clock.last || t)) / 1000);
   clock.last = t; clock.t += dt;
   pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 6);
@@ -698,7 +730,7 @@ function loop(t) {
     const x = (_proj.x * 0.5 + 0.5) * innerWidth;
     const y = (-_proj.y * 0.5 + 0.5) * innerHeight;
     [...el.tips.children].forEach((tip, k) => {
-      const tw = tip.offsetWidth || 220;
+      const tw = tip._w || 220;
       if (isMobile()) {
         tip.style.left = Math.max(10, innerWidth - tw - 14) + 'px';
         tip.style.top = (innerHeight * 0.36 + k * 56) + 'px';
@@ -730,59 +762,80 @@ function revealHero() {
 /* ---------------- boot ---------------- */
 const bootStart = performance.now();
 
+function webglAvailable() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+  } catch (e) { return false; }
+}
+
+function revealUI() {
+  el.pre.classList.add('reveal');
+  el.hero.classList.add('hero-in');
+  revealHero();
+  el.sound.classList.add('on');
+  $('.credit').classList.add('on');
+  el.topbar.classList.add('on');
+  el.switcher.classList.add('on');
+  if (isMobile()) $('#topMark').classList.add('on');
+  setTimeout(() => { if (el.pre && el.pre.parentNode) el.pre.remove(); }, 2400);
+}
+
 async function boot() {
-  initScene();
-  $('#gl').style.opacity = '1';
+  el.story.inert = true;
+  try {
+    if (!webglAvailable()) throw new Error('WebGL unavailable');
+    initScene();
+  } catch (e) {
+    // No 3D on this device: keep every report reachable from the category list.
+    noGL = true;
+    document.body.classList.add('no-webgl');
+    $('#gl').style.display = 'none';
+    $('#glNotice').hidden = false;
+  }
 
-  const loadBodies = async () => {
-    const [f, m] = await Promise.all([loadModel('/models/skinF.glb'), loadModel('/models/skinMB2.glb')]);
-    bodyMeshes.female = prepBody(f);
-    bodyMeshes.male = prepBody(m);
-    bodyGroup.add(f); bodyGroup.add(m);
-    m.visible = false;
-  };
+  if (!noGL) {
+    $('#gl').style.opacity = '1';
+    const loadBodies = async () => {
+      const [f, m] = await Promise.all([loadModel('models/skinF.glb'), loadModel('models/skinMB2.glb')]);
+      bodyMeshes.female = prepBody(f);
+      bodyMeshes.male = prepBody(m);
+      bodyGroup.add(f); bodyGroup.add(m);
+      f.visible = currentBody === 'female';
+      m.visible = currentBody === 'male';
+    };
 
-  const loadOrgans = async () => {
-    const organs = ['brain', 'heart', 'liver', 'intestine', 'glands', 'dna', 'cellNew'];
-    await Promise.all(organs.map(async name => {
-      const g = await loadModel('/models/' + name + '.glb');
-      const mat = organMat();
-      g.traverse(o => { if (o.isMesh) { o.material = mat; o.frustumCulled = false; o.renderOrder = 20; } });
-      const box = new THREE.Box3().setFromObject(g);
-      const c = box.getCenter(new THREE.Vector3());
-      g.position.set(-c.x, -c.y, -c.z);
-      const grp = new THREE.Group();
-      grp.add(g);
-      grp.visible = false;
-      grp.renderOrder = 20;
-      organRoot.add(grp);
-      organGroups[name] = grp;
-    }));
-    organEntries = Object.entries(organGroups);
-    ready = true;
-  };
+    const loadOrgans = async () => {
+      const organs = ['brain', 'heart', 'liver', 'intestine', 'glands', 'dna', 'cellNew'];
+      await Promise.all(organs.map(async name => {
+        const g = await loadModel('models/' + name + '.glb');
+        const mat = organMat();
+        g.traverse(o => { if (o.isMesh) { o.material = mat; o.frustumCulled = false; o.renderOrder = 20; } });
+        const box = new THREE.Box3().setFromObject(g);
+        const c = box.getCenter(new THREE.Vector3());
+        g.position.set(-c.x, -c.y, -c.z);
+        const grp = new THREE.Group();
+        grp.add(g);
+        grp.visible = false;
+        grp.renderOrder = 20;
+        organRoot.add(grp);
+        organGroups[name] = grp;
+      }));
+      organEntries = Object.entries(organGroups);
+      ready = true;
+    };
 
-  await Promise.race([loadBodies(), new Promise(r => setTimeout(r, 3200))]);
-  loadOrgans().catch(() => {});
-  applyView();
+    bodiesReady = loadBodies().catch(e => { console.warn('Body models failed to load', e); });
+    await Promise.race([bodiesReady, new Promise(r => setTimeout(r, 3200))]);
+    bodiesReady.then(() => loadOrgans()).catch(e => console.warn('Organ models failed to load', e));
+    applyView();
+  }
 
   const wait = Math.max(0, (reduceMotion ? 0 : 1200) - (performance.now() - bootStart));
-  setTimeout(() => {
-    el.pre.classList.add('reveal');
-    el.hero.classList.add('hero-in');
-    revealHero();
-    el.sound.classList.add('on');
-    $('.credit').classList.add('on');
-    el.topbar.classList.add('on');
-    el.switcher.classList.add('on');
-    if (isMobile()) $('#topMark').classList.add('on');
-    setTimeout(() => { if (el.pre && el.pre.parentNode) el.pre.remove(); }, 2400);
-  }, wait);
-  window.__app = { get state() { return state; }, get cat() { return activeCat; }, get tab() { return activeTab; }, camera: () => camera, dpr: () => renderer.getPixelRatio() };
+  setTimeout(revealUI, wait);
 }
 
 boot().catch(err => {
   console.error(err);
-  el.pre?.remove();
-  el.hero.classList.add('hero-in');
+  revealUI();
 });
