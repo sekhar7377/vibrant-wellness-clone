@@ -401,3 +401,14 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offs
 .no-webgl .tips{inset:auto;display:flex;flex-direction:column;align-items:flex-start;gap:16px;position:absolute;left:50%;top:46%;transform:translate(-50%,-50%)}
 .no-webgl .tip{position:relative;left:auto!important;top:auto!important;transform:none}
 @media (max-width:767px){.gl-notice{top:38%}}
+
+/* short desktop windows: keep the category list below the logo and fully on screen */
+@media (min-width:768px) and (max-height:820px){
+ .cats{top:84px;bottom:16px;display:flex;flex-direction:column;padding:18px 0 12px}
+ .cats-title{margin-bottom:12px;font-size:13px}
+ .cats-list{flex:1;min-height:0;overflow-y:auto;gap:6px;scrollbar-width:none}
+ .cats-list::-webkit-scrollbar{display:none}
+ .cat{height:clamp(42px,calc((100vh - 190px) / 7.6),64px);flex:none}
+ .cat span{font-size:clamp(15px,2.2vh,19px)}
+ .cat img{width:clamp(22px,3.4vh,30px);height:clamp(22px,3.4vh,30px)}
+}
