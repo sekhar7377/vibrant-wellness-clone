@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Vibrant Wellness | Interactive Digital Health Experience</title>
-<link rel="icon" href="/assets/favicon.png">
-<link rel="stylesheet" href="/src/style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumenra Diagnostics · Interactive Body Report (Sample)</title>
+<meta name="claude:search" content="Interactive 3D body report demo for a diagnostic lab: tap organs on male or female figures to see CBC, lipid, liver, kidney, thyroid and blood sugar results with ranges, summaries and suggestions.">
+<meta name="description" content="Sample interactive lab report. Tap a part of the body to see results, what they mean and suggestions to discuss with your doctor.">
+<link rel="icon" id="favicon" href="data:,">
+<link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -17,29 +19,24 @@
     <div class="grain" aria-hidden="true"></div>
   </div>
 
-  <canvas id="gl" aria-label="Interactive 3D human body"></canvas>
-  <div class="hotspots" id="hotspots"></div>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="hotspots" id="hotspots" aria-label="Body systems"></div>
   <div class="hs-label" id="hsLabel" aria-hidden="true"></div>
   <div class="tips" id="tips"></div>
 
-  <section class="hero" id="hero" aria-label="Personalized Wellness">
+  <section class="hero" id="hero" aria-label="Welcome">
     <div class="hero-copy">
-      <img class="hero-logo" src="/assets/logoWhite.svg" alt="Vibrant Wellness">
+      <div class="hero-logo brand-logo" id="heroLogo" role="img" aria-label="Lumenra Diagnostics"></div>
       <h1 class="hero-title">
-        <span class="line"><span class="word" data-word="Personalized"></span><span class="ghost" aria-hidden="true">Personalized</span></span>
-        <span class="line"><span class="word" data-word="Wellness"></span><span class="ghost" aria-hidden="true">Wellness</span></span>
+        <span class="line"><span class="word" data-word="Your Results,"></span><span class="ghost" aria-hidden="true">Your Results,</span></span>
+        <span class="line"><span class="word" data-word="Made Clear"></span><span class="ghost" aria-hidden="true">Made Clear</span></span>
       </h1>
     </div>
-    <ul class="hero-features">
-      <li><img src="/assets/dots.svg" alt="">High Quality Labs</li>
-      <li><img src="/assets/dots.svg" alt="">Proprietary Technology</li>
-      <li><img src="/assets/dots.svg" alt="">Science &amp; Research</li>
-      <li><img src="/assets/dots.svg" alt="">Advanced Software</li>
-    </ul>
+    <ul class="hero-features" id="heroFeatures"></ul>
     <div class="hero-cta">
-      <button class="start" id="startBtn" aria-label="Start Experience">
+      <button class="start" id="startBtn">
         <span class="pulse"></span>
-        <span class="inner"><span class="grad"></span><span class="label" data-text="Start Experience"></span></span>
+        <span class="inner"><span class="grad"></span><span class="label" data-text="View My Report"></span></span>
       </button>
     </div>
   </section>
@@ -49,51 +46,57 @@
       <span class="halo"></span>
       <span class="face"><svg viewBox="0 0 8 12" fill="none" aria-hidden="true"><path d="M7 1L2 6l5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </button>
-    <div class="switcher" id="switcher" data-body="female">
+    <div class="switcher" id="switcher" data-body="female" role="group" aria-label="Sample patient">
       <div class="track">
         <span class="knob" aria-hidden="true"></span>
-        <button data-body="female" class="active" aria-pressed="true">female <img src="/assets/female.svg" alt=""></button>
-        <button data-body="male" aria-pressed="false">male <img src="/assets/male.svg" alt=""></button>
+        <button data-body="female" class="active" aria-pressed="true">female <img data-icon="female" alt=""></button>
+        <button data-body="male" aria-pressed="false">male <img data-icon="male" alt=""></button>
       </div>
     </div>
-    <img class="top-logo" id="topLogo" src="/assets/logoDark.svg" alt="Vibrant Wellness">
-    <img class="top-mark mobile-only" id="topMark" src="/assets/logoMark.svg" alt="Vibrant Wellness">
+    <div class="top-logo brand-logo" id="topLogo" role="img" aria-label="Lumenra Diagnostics"></div>
+    <div class="top-mark mobile-only" id="topMark" role="img" aria-label="Lumenra Diagnostics"></div>
   </header>
 
-  <aside class="cats" id="cats" aria-label="Explore categories">
-    <button class="cats-head mobile-only" id="sheetToggle" aria-expanded="false">
-      <span class="t">Explore categories</span>
+  <aside class="patient" id="patient" aria-label="Patient details">
+    <div class="pt-head"><span class="pt-av" id="ptAv" aria-hidden="true"></span><div><b id="ptName"></b><i id="ptMeta"></i></div></div>
+    <div class="pt-meter"><span class="pt-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="fg" id="ptRing" cx="18" cy="18" r="15.5"/></svg></span><span id="ptCount"></span></div>
+    <button class="pt-all" id="allBtn">See all results</button>
+  </aside>
+
+  <aside class="cats" id="cats" aria-label="Body systems">
+    <button class="cats-head mobile-only" id="sheetToggle" aria-expanded="false" aria-controls="catsList">
+      <span class="t">Body systems</span>
       <span class="tg" aria-hidden="true"><svg width="16" height="10" viewBox="0 0 16 10" fill="none"><path d="M1 8.5L8 1.5l7 7" stroke="#282f3c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </button>
-    <p class="cats-title">Explore categories</p>
+    <p class="cats-title">Body systems</p>
     <div class="cats-list" id="catsList"></div>
   </aside>
 
   <div class="bottombar" id="bottombar">
-    <div class="tile"><img id="barIcon" src="" alt=""><b id="barName">Neurology</b></div>
+    <div class="tile"><img id="barIcon" alt=""><b id="barName"></b></div>
     <div class="arrows">
-      <button class="arrow" id="prevBtn" aria-label="Previous category">
+      <button class="arrow" id="prevBtn" aria-label="Previous body system">
         <svg viewBox="0 0 16 24" fill="none" aria-hidden="true"><path d="M13 2L3 12l10 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span class="alt"><i>PREV</i><b id="prevName">Longevity</b></span>
+        <span class="alt"><i>PREV</i><b id="prevName"></b></span>
       </button>
-      <button class="arrow" id="nextBtn" aria-label="Next category">
+      <button class="arrow" id="nextBtn" aria-label="Next body system">
         <svg viewBox="0 0 16 24" fill="none" aria-hidden="true"><path d="M3 2l10 10L3 22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span class="alt"><i>NEXT</i><b id="nextName">Cardiovascular</b></span>
+        <span class="alt"><i>NEXT</i><b id="nextName"></b></span>
       </button>
     </div>
   </div>
 
-  <section class="story" id="story" aria-hidden="true">
+  <section class="story" id="story" aria-hidden="true" inert>
     <div class="story-head" id="storyHead">
-      <span class="story-label" id="storyLabel">Neural Zoomer Plus:</span>
-      <div class="story-tabs" id="storyTabs" role="tablist"></div>
+      <span class="story-label" id="storyLabel"></span>
+      <div class="story-tabs" id="storyTabs" role="tablist" aria-labelledby="storyLabel"></div>
     </div>
     <div class="report-panel" id="reportPanel">
-      <div class="report-scroll" id="reportScroll" tabindex="0"></div>
+      <div class="report-scroll" id="reportScroll" role="tabpanel" tabindex="0"></div>
       <div class="report-progress" aria-hidden="true"><i id="reportProgress"></i></div>
     </div>
     <div class="story-lens" id="storyLens" aria-hidden="true">
-      <video id="lensVideo" muted loop playsinline preload="none"></video>
+      <canvas id="lensCanvas" width="248" height="248"></canvas>
       <span class="lens-orb a"></span><span class="lens-orb b"></span><span class="lens-orb c"></span>
     </div>
   </section>
@@ -102,19 +105,20 @@
     <span class="wave" id="soundWave" aria-hidden="true"></span>
     <span class="tag">Sound off</span>
   </button>
-  <audio id="music" src="/audio/Music.mp3" loop preload="none"></audio>
 
-  <a class="credit" href="https://noomoagency.com/" target="_blank" rel="noopener">created by <img src="/assets/logoNoomo.svg" alt="noomo agency"></a>
+  <p class="credit" id="credit">Sample report · for demonstration</p>
+
+  <div class="nogl-note" id="noglNote" hidden>This browser can't show the 3D body, so results are shown as a list. Pick a body system to begin.</div>
 
   <div class="preloader" id="preloader" aria-hidden="true">
     <div class="pl-wrap">
       <div class="pl-blur"></div>
       <div class="pl-purple"></div>
       <div class="pl-ring"></div><div class="pl-ring r2"></div><div class="pl-ring r3"></div>
-      <img class="pl-logo" src="/assets/logoMark.svg" alt="">
+      <div class="pl-logo" id="plLogo"></div>
     </div>
   </div>
 </div>
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>

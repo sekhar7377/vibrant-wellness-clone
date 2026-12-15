@@ -1,5 +1,5 @@
 {
-  "name": "vibrant-wellness-clone",
+  "name": "lab-body-report-demo",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -9,6 +9,8 @@
     "preview": "vite preview --host 127.0.0.1 --port 5180"
   },
   "dependencies": {
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/ubuntu-mono": "^5.3.1",
     "gsap": "^3.12.5",
     "three": "^0.169.0"
   },
