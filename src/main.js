@@ -138,8 +138,9 @@ const gridLines = $('.grid-lines');
 const hotspotEls = $$('.hotspot');
 const _proj = new THREE.Vector3();
 let organEntries = [];
-const MAX_DPR = LITE ? 1.25 : 1.5;
-const START_DPR = LITE ? 1 : 1.25;
+// Laptops with sharp screens were drawing up to 2.25x the pixels; the figure looks the same at these caps.
+const MAX_DPR = LITE ? 1 : 1.25;
+const START_DPR = 1;
 let curDPR = START_DPR;
 let qAcc = 0, qFrames = 0, qCool = 0, qLow = 0;
 function setDPR(v) { curDPR = v; renderer.setPixelRatio(v); renderer.setSize(innerWidth, innerHeight, false); }
@@ -151,12 +152,13 @@ function adaptQuality(dt) {
   if (qCool > 0) { qCool--; return; }
   const dpr = renderer.getPixelRatio();
   if (fps < 42 && dpr > 0.76) { setDPR(Math.max(0.75, dpr - 0.25)); qCool = 1; qLow = 0; }
-  else if (fps < 40 && !LITE && ++qLow >= 2) goLite();
+  else if (fps < 48 && !LITE && ++qLow >= 2) goLite();
   else if (fps > 57 && dpr < MAX_DPR) { setDPR(Math.min(MAX_DPR, dpr + 0.15)); qCool = 2; qLow = 0; }
 }
 
 function setState(s) {
   state = s;
+  document.body.dataset.state = s;
   document.body.classList.toggle('ov-on', s === 'body');
   if (s !== 'body') { document.body.classList.remove('ov-open'); syncPill(); }
 }
@@ -429,8 +431,8 @@ function revealReportBlocks() {
   if (reduceMotion || typeof IntersectionObserver === 'undefined') { parts.forEach(showIn); return; }
   blocks.forEach((b, i) => {
     if (i < 3) {
-      gsap.fromTo(b, { autoAlpha: 0, y: 28, filter: 'blur(6px)' }, {
-        autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.8, ease: 'power3.out', delay: 0.12 + i * 0.07
+      gsap.fromTo(b, { autoAlpha: 0, y: 28 }, {
+        autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', delay: 0.12 + i * 0.07
       });
     }
   });
@@ -921,7 +923,7 @@ document.addEventListener('keydown', e => {
   }
 });
 let pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
-addEventListener('pointermove', e => { pointer.tx = e.clientX / innerWidth; pointer.ty = e.clientY / innerHeight; }, { passive: true });
+addEventListener('pointermove', e => { if (state === 'story') return; pointer.tx = e.clientX / innerWidth; pointer.ty = e.clientY / innerHeight; }, { passive: true });
 
 /* ---------------- 3D ---------------- */
 let renderer, scene, camera, bodyGroup, organRoot;
@@ -1100,13 +1102,14 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 // Decode on the main thread. The decoder's worker mode builds its worker from its own function
 // names, which the production minifier renames, so the worker never answered and the bodies never loaded.
-// Phones and slower laptops load lighter copies of the same bodies (about 30% of the triangles, same shape).
+// Every device loads the lighter copies of the same bodies (about 30% of the triangles, same shape):
+// the full copies cost laptops smoothness without a visible difference at screen size.
 const BODY_FILE = { female: 'skinF.glb', male: 'skinMB2.glb' };
 const BODY_FILE_LITE = { female: 'skinF_lite.glb', male: 'skinMB2_lite.glb' };
 const bodyLoads = {};
 function loadBody(which) {
   if (!bodyLoads[which]) {
-    bodyLoads[which] = loadModel('models/' + (LITE ? BODY_FILE_LITE : BODY_FILE)[which]).then(root => {
+    bodyLoads[which] = loadModel('models/' + BODY_FILE_LITE[which]).then(root => {
       bodyMeshes[which] = prepBody(root);
       root.visible = which === currentBody && state !== 'story';
       bodyGroup.add(root);
@@ -1176,17 +1179,20 @@ function poke(ms = 700) { activeUntil = Math.max(activeUntil, performance.now() 
 function loop(t) {
   requestAnimationFrame(loop);
   if (!renderer || document.hidden) return;
-  const dt = Math.min(0.05, (t - (clock.last || t)) / 1000);
-  clock.last = t; clock.t += dt;
   const wantAlpha = state === 'story' ? 0.22 : state === 'category' ? 0.5 : 1;
   const busy = t < activeUntil || hoverCat >= 0 || gsap.isTweening(cam)
     || Math.abs(pointer.tx - pointer.x) > 0.0008 || Math.abs(pointer.ty - pointer.y) > 0.0008
     || Math.abs(wantAlpha - sharedBodyMat.opacity) > 0.004;
   // Phone report view: the panel covers the figure, so hold the last frame.
   const covered = isMobile() && state === 'story';
-  const idleGap = covered ? Infinity : 1000 / 30;
+  // When nothing moves, hold the last frame instead of redrawing 30 times a second. Only a showing
+  // organ (which turns slowly) keeps drawing. Redraws also make every frosted panel re-blur behind it.
+  const organShowing = !covered && organScale > 0.01 && state !== 'body' && state !== 'hero';
+  const idleGap = organShowing ? 1000 / 30 : Infinity;
   if (!busy && t - lastRender < idleGap) return;
   lastRender = t;
+  const dt = Math.min(0.05, (t - (clock.last || t)) / 1000);
+  clock.last = t; clock.t += dt;
   pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 6);
   pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 6);
 
@@ -1346,6 +1352,7 @@ function applyBrand() {
 }
 
 async function boot() {
+  document.body.dataset.state = state;
   el.story.inert = true;
   applyBrand();
   syncSwitcher(currentBody);

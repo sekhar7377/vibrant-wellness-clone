@@ -820,3 +820,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offs
  .pv-sign span{border-top:1px solid #9aa6bf;padding-top:3pt;width:34%;text-align:center}
  .pv-end{text-align:center;font-size:8.5pt;letter-spacing:.1em;text-transform:uppercase;color:#5b6784;margin-top:12pt}
 }
+
+/* Smoothness: the background stays put once the report is open. Its slow drift was redrawn every
+   frame, and every frosted panel had to re-blur what moved behind it. */
+.blob,.bg:after{animation:none;will-change:auto}
+body:not([data-state="hero"]) .bokeh i,body:not([data-state="hero"]) .hero-title .ghost,body:not([data-state="hero"]) .start .pulse:before{animation-play-state:paused}
