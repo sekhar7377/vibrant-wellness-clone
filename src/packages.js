@@ -23,6 +23,16 @@ export const PACKAGES = {
       b12: ['B12'], vitd: ['VITD', 'CA', 'PHOS'], iron: ['FE', 'TIBC', 'UIBC', 'TSAT']
     }
   },
+  senior: {
+    name: 'Senior Citizen Health Checkup',
+    short: 'Senior',
+    blurb: 'Blood count, sugar, cholesterol, liver, kidney, salts, thyroid, vitamins, PSA for men and urine.',
+    panels: {
+      rbc: '*', wbc: '*', plt: '*', inflam: '*',
+      sugar: ['FBS', 'PPBS', 'HBA1C', 'EAG'], lipid: '*', lft: '*', kft: '*', lytes: '*',
+      thyroid: ['T3', 'FT4', 'TSH'], urine: '*', b12: ['B12'], vitd: ['VITD', 'CA', 'PHOS'], hormones: ['PSA']
+    }
+  },
   comprehensive: {
     name: 'Full Body Checkup Comprehensive',
     short: 'Comprehensive',
@@ -32,9 +42,9 @@ export const PACKAGES = {
 };
 
 // Which package each sample patient took. In the live portal this comes from the lab's report record.
-export const PATIENT_PACKAGE = { female: 'comprehensive', male: 'advanced' };
+export const PATIENT_PACKAGE = { ananya: 'comprehensive', rahul: 'advanced', srinivas: 'senior', female: 'comprehensive', male: 'advanced' };
 
-export function packageFor(sex) { return PACKAGES[PATIENT_PACKAGE[sex]] || PACKAGES.comprehensive; }
+export function packageFor(pt) { return PACKAGES[PATIENT_PACKAGE[pt]] || PACKAGES.comprehensive; }
 
 export function inPackage(pkg, panelId, key) {
   if (pkg.panels === '*') return true;

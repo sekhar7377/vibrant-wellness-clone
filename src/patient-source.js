@@ -20,11 +20,12 @@ export async function verifyOtp(/* mobile, code */) {
   throw new Error('Mobile sign-in is not connected yet.');
 }
 
-// Sample session: both demo patients, so the female / male switch keeps working.
+// Sample session: three demo patients. Each report says which body figure to show.
 export async function loadPatientReports() {
   return [
-    { id: 'sample-female', body: 'female', sample: true },
-    { id: 'sample-male', body: 'male', sample: true }
+    { id: 'ananya', body: 'female', sample: true },
+    { id: 'rahul', body: 'male', sample: true },
+    { id: 'srinivas', body: 'male', sample: true }
   ];
 }
 

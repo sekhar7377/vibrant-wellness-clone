@@ -29,7 +29,7 @@ export const PARAMS = {
     what: 'How much your red cells vary in size.',
     low: 'A low RDW is not usually a concern.', high: 'A high RDW means red cells vary a lot in size, often seen early in iron, B12 or folate deficiency.' },
   /* ---- CBC: white cells ---- */
-  WBC: { name: 'Total WBC count', unit: '×10³/µL', dp: 1, range: { all: { low: 4.0, high: 10.0, critLow: 2, critHigh: 30 } },
+  WBC: { name: 'Total WBC count', unit: '×10³/µL', dp: 1, range: { all: { low: 4.0, high: 10.0, critLow: 1, critHigh: 50 } },
     what: 'The total number of white blood cells, which fight infection.',
     low: 'A low count can follow viral infections or some medicines, and is worth discussing with your doctor.',
     high: 'A high count is most often a sign the body is fighting an infection or inflammation, and can also rise with stress or smoking.' },
@@ -55,10 +55,11 @@ export const PARAMS = {
     what: 'The actual number of lymphocytes.',
     low: 'A low count can follow illness or stress.', high: 'A high count is often seen with viral infections.' },
   ESR: { name: 'ESR', unit: 'mm/hr', dp: 0, range: { female: { low: 0, high: 20 }, male: { low: 0, high: 15 } },
+    ages: { female: [{ from: 51, low: 0, high: 30 }], male: [{ from: 51, low: 0, high: 20 }] },
     what: 'A general marker of inflammation in the body.',
     low: '', high: 'A raised ESR is a general sign of inflammation and is read together with your other results.' },
   /* ---- CBC: platelets ---- */
-  PLT: { name: 'Platelet count', unit: '×10³/µL', dp: 0, range: { all: { low: 150, high: 410, critLow: 50, critHigh: 1000 } },
+  PLT: { name: 'Platelet count', unit: '×10³/µL', dp: 0, range: { all: { low: 150, high: 410, critLow: 10, critHigh: 1000 } },
     what: 'Cell fragments that help your blood clot.',
     low: 'A low count can follow viral infections such as dengue, some medicines, or other conditions, and can cause easy bruising.',
     high: 'A high count can be seen with inflammation, iron deficiency or after an infection.' },
@@ -116,7 +117,7 @@ export const PARAMS = {
   NA: { name: 'Sodium', unit: 'mmol/L', dp: 0, range: { all: { low: 136, high: 145, critLow: 120, critHigh: 160 } },
     what: 'A salt that controls fluid balance.',
     low: 'Low sodium can follow vomiting, diarrhoea, some medicines or drinking a lot of water.', high: 'High sodium usually means dehydration.' },
-  K: { name: 'Potassium', unit: 'mmol/L', dp: 1, range: { all: { low: 3.5, high: 5.1, critLow: 2.5, critHigh: 6.5 } },
+  K: { name: 'Potassium', unit: 'mmol/L', dp: 1, range: { all: { low: 3.5, high: 5.1, critLow: 2.8, critHigh: 6.2 } },
     what: 'A salt that keeps nerves and the heart working steadily.',
     low: 'Low potassium can follow vomiting, diarrhoea or some medicines.', high: 'High potassium can be linked to kidney function or some medicines.' },
   CL: { name: 'Chloride', unit: 'mmol/L', dp: 0, range: { all: { low: 98, high: 107 } },
@@ -133,7 +134,7 @@ export const PARAMS = {
     what: 'The active form of thyroid hormone.',
     low: '', high: '' },
   /* ---- Blood sugar ---- */
-  FBS: { name: 'Fasting glucose', unit: 'mg/dL', dp: 0, range: { all: { low: 70, high: 99, borderHigh: 125, critLow: 50, critHigh: 400 } },
+  FBS: { name: 'Fasting glucose', unit: 'mg/dL', dp: 0, range: { all: { low: 70, high: 99, borderHigh: 125, critLow: 50, critHigh: 450 } },
     what: 'Your blood sugar after at least 8 hours without food.',
     low: 'Low sugar can cause shakiness or dizziness.', high: 'Values of 100 to 125 are in the prediabetes range; 126 or more on repeat tests is in the diabetes range.' },
   HBA1C: { name: 'HbA1c', unit: '%', dp: 1, range: { all: { high: 5.6, borderHigh: 6.4 } },
@@ -228,17 +229,39 @@ export const PANELS = {
       high: ['Note any recent fever, infection, injury or joint pain and share it with your doctor.', 'Regular activity, good sleep and not smoking help lower long-term inflammation.', 'Your doctor may suggest a repeat test in a few weeks to see if the values settle.'] } }
 };
 
-// Two sample patients. Names and values are invented for the demo.
+// Three sample patients. Names, numbers and values are invented for the demo.
+// Each one carries the body figure to show, the package taken and the details a lab prints on a report.
+const CENTRE = { centre: 'Sample collection centre, Hyderabad', lab: 'Central processing laboratory, Hyderabad' };
 export const PATIENTS = {
-  female: { name: 'Ananya Rao', age: 34, sex: 'Female', id: 'LMR-26-104582', collected: '12 Dec 2026, 8:10 AM', reported: '12 Dec 2026, 6:45 PM', doctor: 'Dr. S. Menon',
+  ananya: { name: 'Ananya Rao', age: 34, sex: 'Female', body: 'female', id: 'LMR-26-104582', ...CENTRE,
+    collected: '12 Dec 2026, 8:10 AM', received: '12 Dec 2026, 9:05 AM', reported: '12 Dec 2026, 6:45 PM', doctor: 'Dr. S. Menon',
+    story: 'Tired for some months. Iron, vitamin D and thyroid results to discuss.',
+    notes: ['Iron studies and ferritin were run on the same sample as the blood count.', 'Thyroid tests are best repeated on a morning sample before any decision.'],
     values: { HGB: 10.9, RBC: 4.4, PCV: 34.2, MCV: 77.7, MCH: 24.8, MCHC: 31.9, RDW: 15.8, WBC: 7.2, NEU: 58, LYM: 32, MON: 6, EOS: 3, BAS: 1, ANC: 4.18, ALC: 2.3, ESR: 18, PLT: 286, MPV: 9.4,
       CHOL: 182, TG: 110, HDL: 54, LDL: 106, VLDL: 22, TBIL: 0.6, DBIL: 0.2, AST: 21, ALT: 18, ALP: 74, ALB: 4.3, TP: 7.2,
       CREA: 0.72, UREA: 22, URIC: 4.6, NA: 139, K: 4.2, CL: 102, TSH: 5.8, FT4: 1.1, T3: 112, FBS: 88, HBA1C: 5.3, B12: 268, VITD: 17, FE: 41, FERR: 9, TIBC: 418, TSAT: 10, CRP: 1.2 } },
-  male: { name: 'Rahul Mehta', age: 41, sex: 'Male', id: 'LMR-26-104617', collected: '12 Dec 2026, 7:45 AM', reported: '12 Dec 2026, 6:20 PM', doctor: 'Dr. S. Menon',
+  rahul: { name: 'Rahul Mehta', age: 46, sex: 'Male', body: 'male', id: 'LMR-26-104617', ...CENTRE,
+    collected: '12 Dec 2026, 7:45 AM', received: '12 Dec 2026, 8:40 AM', reported: '12 Dec 2026, 6:20 PM', doctor: 'Dr. S. Menon',
+    story: 'Yearly checkup. Sugar and cholesterol have crept up since last year.',
+    notes: ['Fasting sample: 12 hours, as advised.', 'LDL is calculated by the Friedewald formula because triglycerides are below 400 mg/dL.'],
     values: { HGB: 15.1, RBC: 5.1, PCV: 45.3, MCV: 88.8, MCH: 29.6, MCHC: 33.3, RDW: 13.1, WBC: 11.4, NEU: 74, LYM: 18, MON: 5, EOS: 2, BAS: 1, ANC: 8.44, ALC: 2.05, ESR: 12, PLT: 238, MPV: 10.1,
-      CHOL: 236, TG: 212, HDL: 36, LDL: 164, VLDL: 42, TBIL: 0.9, DBIL: 0.3, AST: 38, ALT: 58, ALP: 96, ALB: 4.6, TP: 7.5,
-      CREA: 1.02, UREA: 30, URIC: 7.6, NA: 141, K: 4.4, CL: 103, TSH: 2.1, FT4: 1.3, T3: 128, FBS: 108, HBA1C: 6.0, B12: 432, VITD: 24, FE: 96, FERR: 168, TIBC: 312, TSAT: 31, CRP: 4.6 } }
+      CHOL: 236, TG: 212, HDL: 36, LDL: 158, VLDL: 42, TBIL: 0.9, DBIL: 0.3, AST: 38, ALT: 58, ALP: 96, ALB: 4.6, TP: 7.5,
+      CREA: 1.02, UREA: 30, URIC: 7.6, NA: 141, K: 4.4, CL: 103, TSH: 2.1, FT4: 1.3, T3: 128, FBS: 108, HBA1C: 6.0, B12: 432, VITD: 24, FE: 96, FERR: 168, TIBC: 312, TSAT: 31, CRP: 4.6 } },
+  srinivas: { name: 'Srinivas Reddy', age: 62, sex: 'Male', body: 'male', id: 'LMR-26-104655', ...CENTRE,
+    collected: '13 Dec 2026, 7:30 AM', received: '13 Dec 2026, 8:20 AM', reported: '13 Dec 2026, 5:50 PM', doctor: 'Dr. K. Prasad',
+    story: 'Senior checkup. Kidney filtering has eased down over the year, and potassium came back above the critical limit.',
+    notes: ['Potassium was above the critical limit. As is usual practice, the lab phoned the referring doctor the same day.', 'The serum was checked and was not haemolysed. The doctor may still ask for a repeat sample.', 'eGFR is worked out with the CKD-EPI 2021 equation from creatinine, age and sex.'],
+    values: { HGB: 12.4, RBC: 4.3, PCV: 37.8, MCV: 87.9, MCH: 28.8, MCHC: 32.8, RDW: 13.9, WBC: 6.8, NEU: 62, LYM: 28, MON: 6, EOS: 3, BAS: 1, ANC: 4.22, ALC: 1.9, ESR: 18, PLT: 214, MPV: 10.2,
+      CHOL: 168, TG: 140, HDL: 42, LDL: 98, VLDL: 28, TBIL: 0.8, DBIL: 0.2, AST: 24, ALT: 22, ALP: 88, ALB: 4.0, TP: 7.0,
+      CREA: 1.42, UREA: 52, URIC: 6.6, NA: 138, K: 6.4, CL: 104, TSH: 3.1, FT4: 1.2, T3: 102, FBS: 102, HBA1C: 5.9, B12: 342, VITD: 26, CRP: 2.4 } }
 };
+export const PATIENT_ORDER = ['ananya', 'rahul', 'srinivas'];
+// Accepts a patient id, or 'female' / 'male' for older callers.
+export function patientKey(pt) {
+  if (PATIENTS[pt]) return pt;
+  return PATIENT_ORDER.find(k => PATIENTS[k].body === pt) || PATIENT_ORDER[0];
+}
+export const bodyOf = pt => PATIENTS[patientKey(pt)].body;
 
 /* =====================================================================
    Full panel additions: more parameters, new panels, history for trends.
@@ -280,7 +303,7 @@ Object.assign(PARAMS, {
   BUNCR: { name: 'BUN / creatinine ratio', unit: 'ratio', dp: 1, range: { all: { low: 10, high: 20 } },
     what: 'How urea compares with creatinine, which helps tell dehydration from kidney causes.', low: '', high: 'A high ratio is often seen with dehydration.' },
   /* Minerals */
-  CA: { name: 'Calcium', unit: 'mg/dL', dp: 1, range: { all: { low: 8.6, high: 10.2, critLow: 6.5, critHigh: 13 } },
+  CA: { name: 'Calcium', unit: 'mg/dL', dp: 1, range: { all: { low: 8.6, high: 10.2, critLow: 6, critHigh: 13 } },
     what: 'The main mineral in bones, also needed for muscles, nerves and the heart.', low: 'Low calcium is often linked to low vitamin D or low albumin.', high: 'High calcium is uncommon and is best reviewed with your doctor.' },
   PHOS: { name: 'Phosphorus', unit: 'mg/dL', dp: 1, range: { all: { low: 2.5, high: 4.5 } },
     what: 'A mineral that works with calcium to build bones.', low: 'Low phosphorus can go with low vitamin D or poor intake.', high: 'High phosphorus can be linked to kidney function.' },
@@ -293,7 +316,7 @@ Object.assign(PARAMS, {
     what: 'Antibodies against the thyroid. They show whether the immune system is affecting the thyroid.',
     low: '', high: 'Raised anti-TPO is linked to autoimmune thyroid conditions such as Hashimoto thyroiditis, and makes a future underactive thyroid more likely.' },
   /* Sugar extras */
-  PPBS: { name: 'Post-meal glucose (PPBS)', unit: 'mg/dL', dp: 0, range: { all: { low: 70, high: 139, borderHigh: 199, critHigh: 400 } },
+  PPBS: { name: 'Post-meal glucose (PPBS)', unit: 'mg/dL', dp: 0, range: { all: { low: 70, high: 139, borderHigh: 199, critHigh: 450 } },
     what: 'Your blood sugar 2 hours after a meal.', low: 'Low sugar after a meal can cause shakiness and is worth mentioning to your doctor.',
     high: 'Values of 140 to 199 are in the prediabetes range; 200 or more is in the diabetes range.' },
   EAG: { name: 'Estimated average glucose', unit: 'mg/dL', dp: 0, range: { all: { high: 116, borderHigh: 137 } },
@@ -368,11 +391,11 @@ Object.assign(PANELS, {
       high: ['Note any changes in your cycle, energy or mood and share them with your doctor.', 'Tell your doctor about all regular medicines, as some can change hormone levels.', 'Your doctor may suggest repeating the test at a set time of day or cycle.'] } }
 });
 
-Object.assign(PATIENTS.female.values, {
+Object.assign(PATIENTS.ananya.values, {
   PDW: 13.2, PCT: 0.27, AMC: 0.43, AEC: 0.22, ABC: 0.07,
   NONHDL: 128, CHOLHDL: 3.4, LDLHDL: 2.0,
   IBIL: 0.4, GGT: 16, GLOB: 2.9, AGR: 1.5,
-  EGFR: 108, BUN: 10.3, BUNCR: 14.3,
+  EGFR: 112, BUN: 10.3, BUNCR: 14.3,
   CA: 9.0, PHOS: 3.4, MG: 1.9,
   FT3: 2.6, ATPO: 86,
   PPBS: 112, EAG: 105, INS: 7.8, HOMA: 1.7,
@@ -381,9 +404,9 @@ Object.assign(PATIENTS.female.values, {
   UCOL: 'Pale yellow', UAPP: 'Clear', UPH: 6.0, USG: 1.015, UPRO: 'Nil', UGLU: 'Nil', UKET: 'Nil', UPUS: 3, URBC: 1, UEPI: 2,
   PRL: 14.2, FSH: 6.4, LH: 5.1, AMH: 2.6
 });
-Object.assign(PATIENTS.male.values, {
+Object.assign(PATIENTS.rahul.values, {
   PDW: 12.1, PCT: 0.24, AMC: 0.57, AEC: 0.23, ABC: 0.09,
-  NONHDL: 200, CHOLHDL: 6.6, LDLHDL: 4.6,
+  NONHDL: 200, CHOLHDL: 6.6, LDLHDL: 4.4,
   IBIL: 0.6, GGT: 72, GLOB: 2.9, AGR: 1.6,
   EGFR: 92, BUN: 14.0, BUNCR: 13.7,
   CA: 9.4, PHOS: 3.6, MG: 2.1,
@@ -395,20 +418,33 @@ Object.assign(PATIENTS.male.values, {
   PRL: 9.8, TESTO: 412, PSA: 0.9
 });
 
+Object.assign(PATIENTS.srinivas.values, {
+  PDW: 12.8, PCT: 0.22, AMC: 0.41, AEC: 0.2, ABC: 0.07,
+  NONHDL: 126, CHOLHDL: 4.0, LDLHDL: 2.3,
+  IBIL: 0.6, GGT: 30, GLOB: 3.0, AGR: 1.3,
+  EGFR: 56, BUN: 24.3, BUNCR: 17.1,
+  CA: 9.1, PHOS: 4.1,
+  PPBS: 148, EAG: 123,
+  UCOL: 'Pale yellow', UAPP: 'Clear', UPH: 6.0, USG: 1.012, UPRO: 'Trace', UGLU: 'Nil', UKET: 'Nil', UPUS: 2, URBC: 1, UEPI: 1,
+  PSA: 2.1
+});
+
 /* Earlier reports for trends: two past visits, then today. */
 export const VISITS = ['Dec 2025', 'Jun 2026', 'Dec 2026'];
 const TRENDS = {
-  female: { HGB: [11.8, 11.3], FERR: [18, 12], MCV: [80.9, 79.2], RDW: [14.1, 15.0], VITD: [21, 19], TSH: [3.9, 4.9], ATPO: [61, 74], B12: [310, 290], FE: [58, 47], TSAT: [15, 12] },
-  male: { LDL: [138, 151], TG: [168, 190], HDL: [40, 38], CHOL: [210, 222], NONHDL: [170, 184], HBA1C: [5.6, 5.8], FBS: [96, 102], PPBS: [138, 151], ALT: [41, 49], GGT: [52, 63], URIC: [6.8, 7.2], WBC: [7.8, 8.1], CRP: [1.8, 2.1], HOMA: [3.6, 4.3] }
+  ananya: { HGB: [11.8, 11.3], FERR: [18, 12], MCV: [80.9, 79.2], RDW: [14.1, 15.0], VITD: [21, 19], TSH: [3.9, 4.9], ATPO: [61, 74], B12: [310, 290], FE: [58, 47], TSAT: [15, 12] },
+  rahul: { LDL: [138, 151], TG: [168, 190], HDL: [40, 38], CHOL: [210, 222], NONHDL: [170, 184], HBA1C: [5.6, 5.8], FBS: [96, 102], PPBS: [138, 151], ALT: [41, 49], GGT: [52, 63], URIC: [6.8, 7.2], WBC: [7.8, 8.1], CRP: [1.8, 2.1], HOMA: [3.6, 4.3] },
+  srinivas: { EGFR: [66, 61], CREA: [1.24, 1.32], UREA: [40, 46], BUN: [18.7, 21.5], K: [4.9, 5.4], HGB: [13.4, 12.9], PCV: [40.6, 39.1], UPH: [6.0, 6.0], PSA: [1.8, 1.9] }
 };
 function seeded(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; }
-export function historyFor(sex, key) {
+export function historyFor(pt, key) {
+  pt = patientKey(pt);
   const p = PARAMS[key];
-  const now = PATIENTS[sex].values[key];
+  const now = PATIENTS[pt].values[key];
   if (!p || p.qual || typeof now !== 'number') return null;
-  const explicit = TRENDS[sex][key];
+  const explicit = (TRENDS[pt] || {})[key];
   const dp = p.dp ?? 1;
   const round = v => +Number(v).toFixed(dp);
-  const past = explicit || [0, 1].map(i => round(now * (1 + (seeded(sex + key + i) - 0.5) * 0.08)));
+  const past = explicit || [0, 1].map(i => round(now * (1 + (seeded(PATIENTS[pt].body + key + i) - 0.5) * 0.08)));
   return VISITS.map((date, i) => ({ date, value: i < 2 ? past[i] : now }));
 }

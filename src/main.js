@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import gsap from 'gsap';
-import { CATEGORIES, getReport, BRAND_NAME, FLAG_LABEL, categoryStatus, searchIndex, printData, packageOverview, tipCounts, locate } from './reports.js';
+import { CATEGORIES, getReport, BRAND_NAME, FLAG_LABEL, categoryStatus, searchIndex, printData, packageOverview, tipCounts, locate, patientList, patientKey, bodyOf } from './reports.js';
 import { AUTH_READY, validMobile } from './patient-source.js';
 import { BRAND } from './brand.js';
 
@@ -160,7 +160,7 @@ function setState(s) {
   document.body.classList.toggle('ov-on', s === 'body');
   if (s !== 'body') { document.body.classList.remove('ov-open'); syncPill(); }
 }
-function reportAt(tip, i) { return getReport(tip.tabs[i].report, currentBody); }
+function reportAt(tip, i) { return getReport(tip.tabs[i].report, currentPatient); }
 
 function showHsLabel(i) {
   hsIndex = i;
@@ -173,7 +173,7 @@ function showHsLabel(i) {
 let catStatus = [];
 function statusText(st) { return st.flagged ? `${st.flagged} of ${st.total} to review` : `All ${st.total} in range`; }
 function applyStatus() {
-  catStatus = categoryStatus(currentBody);
+  catStatus = categoryStatus(currentPatient);
   $$('.cat').forEach((b, i) => {
     const st = catStatus[i];
     const chip = b.querySelector('.cat-chip');
@@ -194,12 +194,12 @@ function applyStatus() {
 const STATES = ['normal', 'borderline', 'low', 'high', 'critical'];
 const SEV = { normal: 0, borderline: 1, low: 2, high: 2, critical: 3 };
 function tipStatus(tip) {
-  const c = tipCounts(tip, currentBody);
+  const c = tipCounts(tip, currentPatient);
   if (c.total >= 0) return { state: c.state, count: c.count, included: c.included };
   let w = 'normal', n = 0;
   tip.tabs.forEach(t => {
     if (/:about$|^legend$|^all$/.test(t.report)) return;
-    getReport(t.report, currentBody).sections.forEach(s => {
+    getReport(t.report, currentPatient).sections.forEach(s => {
       if (s.type !== 'biomarkers') return;
       s.rows.forEach(r => { if (r.state !== 'normal') n++; if (SEV[r.state] > SEV[w]) w = r.state; });
     });
@@ -313,6 +313,21 @@ function sparkSVG(r, size = '') {
   return `<svg class="spark ${size}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" pathLength="1"/>${pts.slice(0, -1).map(p => `<circle class="o" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${size ? 3 : 1.6}"/>`).join('')}<circle class="now st-${r.state}" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="${size ? 4.5 : 2.6}"/></svg>`;
 }
 
+/* Guideline categories beside the reference range: a labelled bar, or targets by risk group. */
+function guideHTML(g, r) {
+  if (!g) return '';
+  const head = (t) => `<div class="g-head"><b>${esc(t)}</b><span title="${esc(g.srcName)}">${esc(g.src)}</span></div>`;
+  if (g.kind === 'targets') {
+    return `<div class="g-wrap">${head('Targets by heart risk group')}<ul class="g-targets">${g.targets.map(t => `<li class="${t.met ? 'met' : 'not'}"><span>${esc(t.group)}</span><b>below ${t.below}</b><em>${t.met ? 'Within' : 'Above'}</em></li>`).join('')}</ul><p class="g-note">${esc(g.note)}</p></div>`;
+  }
+  const n = g.bands.length;
+  const short = l => l.split(' · ')[0].replace(/ range$/, '');
+  const ticks = g.bands.slice(0, -1).map((b, i) => `<span style="left:${((i + 1) / n * 100).toFixed(2)}%">${esc(fmtNum(b.to, String(b.to).includes('.') ? 1 : 0))}</span>`).join('');
+  return `<div class="g-wrap">${head(g.label)}
+    <div class="g-bar" role="img" aria-label="${esc(g.src)} category: ${esc(g.label)}">${g.bands.map((b, i) => `<i class="st-${b.st}${i === g.at ? ' on' : ''}"><span>${esc(short(b.label))}</span></i>`).join('')}<em class="st-${r.state}" style="left:${(g.pos * 100).toFixed(1)}%"></em></div>
+    <div class="g-ticks" aria-hidden="true">${ticks}</div><p class="g-note">${esc(g.note)}</p></div>`;
+}
+
 function bioRow(r, s) {
   if (s.simple || !r.key) {
     return `<div class="bio-row"><div><div class="bio-name">${esc(r.name)}</div><div class="bio-desc">${esc(r.what || r.desc || '')}</div></div><div class="bio-tag ${r.state}" title="${esc(r.label || '')}"><span>${esc(r.value)}</span><span class="sr-only"> (${esc(r.label || '')})</span></div></div>`;
@@ -322,12 +337,16 @@ function bioRow(r, s) {
   const bar = r.bar ? `<div class="bio-bar" aria-hidden="true"><i class="band" style="left:${(r.bar.lo * 100).toFixed(1)}%;width:${((r.bar.hi - r.bar.lo) * 100).toFixed(1)}%"></i><i class="mark st-${r.state}" style="--v:${(r.bar.v * 100).toFixed(1)}%"></i></div>` : '';
   const isNum = r.num != null;
   const more = [r.what, r.meaning].filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('') +
+    guideHTML(r.guide, r) +
+    (r.printed ? `<div class="bio-printed"><small>Reference as printed on the report</small>${r.printed.map(l => `<span>${esc(l)}</span>`).join('')}</div>` : '') +
+    (r.method ? `<p class="bio-meta">${esc(r.method)} · ${esc(r.sample)}</p>` : '') +
     (r.hist ? `<p class="bio-hist">${r.hist.map(h => `<span><i>${esc(h.date)}</i> ${esc(fmtNum(h.value, r.dp))}</span>`).join('')}</p>` : '') +
     (s.linked && r.go ? `<button class="r-link" data-go="${r.go.cat},${r.go.tip},${r.go.tab}" data-key="${r.key}">Open ${esc(r.panel)}</button>` : '');
   return `<div class="bio-row rich st-${r.state}" data-key="${r.key}">
     <button class="bio-main" aria-expanded="false">
-      <span class="bio-l"><span class="bio-name">${esc(r.name)}</span><span class="bio-desc">${esc(prefix)} · ${esc(sub)}${r.unit && isNum ? '' : ''}</span>${bar}</span>
-      <span class="bio-r">${r.hist ? `<span class="bio-trend t-${r.trend}">${sparkSVG(r)}<small>${esc(r.delta)}</small></span>` : ''}<span class="bio-tag ${r.state}" title="${esc(r.label)}"><span class="num"${isNum ? ` data-to="${r.num}" data-dp="${r.dp}"` : ''}>${esc(r.value)}</span>${r.unit ? `<small>${esc(r.unit)}</small>` : ''}<span class="sr-only"> (${esc(r.label)})</span></span></span>
+      <span class="sr-only">${esc(r.sr || '')}</span>
+      <span class="bio-l" aria-hidden="true"><span class="bio-name">${esc(r.name)}</span><span class="bio-desc">${esc(prefix)} · ${esc(sub)}${r.unit && isNum ? '' : ''}</span>${bar}</span>
+      <span class="bio-r" aria-hidden="true">${r.hist ? `<span class="bio-trend t-${r.trend}">${sparkSVG(r)}<small>${esc(r.delta)}</small></span>` : ''}<span class="bio-tag ${r.state}" title="${esc(r.label)}"><span class="num"${isNum ? ` data-to="${r.num}" data-dp="${r.dp}"` : ''}>${esc(r.value)}</span>${r.unit ? `<small>${esc(r.unit)}</small>` : ''}<span class="sr-only"> (${esc(r.label)})</span></span></span>
     </button>
     <div class="bio-more"><div>${more}</div></div>
   </div>`;
@@ -342,9 +361,17 @@ function sectionHTML(s) {
     if (!src) return '';
     return `<section class="r-sec r-video-wrap"><div class="r-video"><video src="${src}" muted loop playsinline preload="none" aria-hidden="true"></video></div></section>`;
   }
+  if (s.type === 'patient') {
+    const p = s.p;
+    const cell = (k, v) => v ? `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>` : '';
+    return `<section class="r-sec r-patient"><div class="pt-card">
+      <div class="pt-top"><span class="pt-av" aria-hidden="true">${esc(initials(p.name))}</span><div><b>${esc(p.name)}</b><small>${esc(p.age)} yrs · ${esc(p.sex)} · ${esc(p.id)}</small></div><span class="pt-pkg">${esc(s.pkg)}</span></div>
+      <dl class="pt-grid">${cell('Referred by', p.doctor)}${cell('Collected', p.collected)}${cell('Received', p.received)}${cell('Reported', p.reported)}${cell('Collection centre', p.centre)}${cell('Processed at', p.lab)}</dl>
+    </div></section>`;
+  }
   if (s.type === 'biomarkers') {
     const go = s.go ? ` <button class="r-link" data-go="${s.go.cat},${s.go.tip},${s.go.tab}">Open panel</button>` : '';
-    return `<section class="r-sec"><h2>${esc(s.heading)}${go}</h2><div class="bio-card${s.compact ? ' compact' : ''}">${s.rows.map(r => bioRow(r, s)).join('')}</div></section>`;
+    return `${s.dept ? `<h3 class="r-dept">${esc(s.dept)}</h3>` : ''}<section class="r-sec"><h2>${esc(s.heading)}${go}</h2><div class="bio-card${s.compact ? ' compact' : ''}">${s.rows.map(r => bioRow(r, s)).join('')}</div></section>`;
   }
   if (s.type === 'meter') {
     const seg = s.states.map(x => `<i class="st-${x}"></i>`).join('');
@@ -620,7 +647,7 @@ function closeSearch() {
 function renderSearch() {
   const q = sx.input.value.trim().toLowerCase();
   const words = q.split(/\s+/).filter(Boolean);
-  let items = searchIndex(currentBody);
+  let items = searchIndex(currentPatient);
   if (sx.out.checked) items = items.filter(i => i.state !== 'normal');
   if (words.length) items = items.filter(i => words.every(w => i.words.includes(w)));
   items.sort((a, b) => (words.length ? (+!a.name.toLowerCase().startsWith(words[0]) - +!b.name.toLowerCase().startsWith(words[0])) : 0) || (SEV[b.state] - SEV[a.state]) || a.order - b.order);
@@ -660,17 +687,28 @@ if (sx.el) {
 
 /* ---------------- printable report ---------------- */
 function printReport() {
-  const d = printData(currentBody);
+  const d = printData(currentPatient);
   const p = d.patient;
   const logo = d.brand.logos.dark ? `<img src="${d.brand.logos.dark}" alt="${esc(d.brand.name)}">` : `<b class="pv-word">${esc(d.brand.name)}</b>`;
-  const rowsHTML = rs => rs.map(r => `<tr class="st-${r.state}"><td>${esc(r.name)}</td><td class="v">${esc(r.value)}</td><td>${esc(r.unit)}</td><td>${esc(r.range)}</td><td class="f">${r.state === 'normal' ? '' : esc(r.label)}</td><td class="h">${r.hist ? r.hist.slice(0, 2).map(h => esc(fmtNum(h.value, r.dp))).join(' · ') : ''}</td></tr>`).join('');
+  const arrow = r => r.state === 'critical' ? ' !!' : r.dir === 'low' ? ' L' : r.dir === 'high' ? ' H' : '';
+  const ref = r => r.printed ? r.printed.map(esc).join('<br>') : esc(r.range.replace(' ' + r.unit, ''));
+  const rowsHTML = rs => rs.map(r => `<tr class="st-${r.state}${r.state === 'normal' ? '' : ' out'}"><td>${esc(r.name)}${r.method ? `<small>(${esc(r.method)}, ${esc(r.sample)})</small>` : ''}</td><td class="v">${esc(r.value)}<i>${arrow(r)}</i></td><td>${esc(r.unit)}</td><td class="ref">${ref(r)}</td></tr>`).join('');
+  const cell = (k, v) => `<td>${esc(k)}</td><td>${v}</td>`;
   const html = `<header class="pv-head">${logo}<div><b>Laboratory Report</b><span>${esc(d.brand.tagline)}</span></div></header>
-    <table class="pv-pt"><tr><td>Patient</td><td><b>${esc(p.name)}</b>, ${esc(p.age)}, ${esc(p.sex)}</td><td>Report ID</td><td>${esc(p.id)}</td></tr>
-    <tr><td>Package</td><td>${esc(d.pkg.name)}</td><td>Referred by</td><td>${esc(p.doctor)}</td></tr>
-    <tr><td>Collected</td><td>${esc(p.collected)}</td><td>Reported</td><td>${esc(p.reported)}</td></tr>
-    <tr><td>Health score</td><td>${d.score} / 100</td><td>Earlier reports</td><td>${esc(d.visits.slice(0, 2).join(', '))}</td></tr></table>
-    ${d.panels.map(pn => `<section><h2>${esc(pn.name)} <small>${esc(pn.test)}</small></h2><table class="pv-t"><thead><tr><th>Test</th><th>Result</th><th>Unit</th><th>Reference range</th><th>Flag</th><th>Earlier</th></tr></thead><tbody>${rowsHTML(pn.rows)}</tbody></table></section>`).join('')}
-    <footer class="pv-foot">${esc(d.brand.footer)} · These results are for information only. Please discuss them with your doctor.</footer>`;
+    <table class="pv-pt">
+      <tr>${cell('Patient name', `<b>${esc(p.name)}</b>`)}${cell('Patient ID', esc(p.id))}</tr>
+      <tr>${cell('Age / Sex', `${esc(p.age)} Y / ${esc(p.sex)}`)}${cell('Referred by', esc(p.doctor))}</tr>
+      <tr>${cell('Collected', esc(p.collected))}${cell('Received', esc(p.received || ''))}</tr>
+      <tr>${cell('Reported', esc(p.reported))}${cell('Package', esc(d.pkg.name))}</tr>
+      <tr>${cell('Collection centre', esc(p.centre || ''))}${cell('Processed at', esc(p.lab || ''))}</tr>
+    </table>
+    ${d.critical ? '<p class="pv-crit">A result is outside the critical limit. Please contact your doctor or the lab today.</p>' : ''}
+    ${d.departments.map(dep => `<h1 class="pv-dept">${esc(dep.name)}</h1>${dep.panels.map(pn => `<section><h2>${esc(pn.test)}</h2><table class="pv-t"><thead><tr><th>Investigation</th><th>Observed value</th><th>Unit</th><th>Biological reference interval</th></tr></thead><tbody>${rowsHTML(pn.rows)}</tbody></table></section>`).join('')}`).join('')}
+    ${d.notes.length ? `<section class="pv-notes"><h2>Notes</h2><ul>${d.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></section>` : ''}
+    <section class="pv-notes"><h2>Interpretation</h2><ul><li>Values in bold are outside the biological reference interval. L means low, H means high, !! means outside the critical limit.</li><li>Guideline categories used: ${esc(d.guides.join('; '))}.</li><li>Results are read together with your history and examination. Please discuss them with your doctor.</li></ul></section>
+    <div class="pv-sign"><span>Consultant Pathologist</span><span>Consultant Biochemist</span></div>
+    <p class="pv-end">End of report</p>
+    <footer class="pv-foot">${esc(d.brand.footer)} · Sample report with invented names and values, for demonstration only.</footer>`;
   let pv = $('#printView');
   if (!pv) { pv = document.createElement('div'); pv.id = 'printView'; pv.className = 'print-view'; document.body.appendChild(pv); }
   pv.innerHTML = html;
@@ -684,7 +722,7 @@ const goAttr = go => go ? `data-cat="${go.cat}" data-tip="${go.tip}" data-tab="$
 const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 function renderOverview() {
   if (!ovEl) return;
-  const o = packageOverview(currentBody);
+  const o = packageOverview(currentPatient);
   const p = o.patient;
   const C = 2 * Math.PI * 44;
   const att = o.attention.slice(0, 4);
@@ -700,8 +738,10 @@ function renderOverview() {
       <div class="ov-who"><b>${esc(p.name)}</b><small>${esc(p.age)} · ${esc(p.sex)} · ${esc(p.id)}</small></div>
       <button class="ov-x" id="ovClose" aria-label="Hide summary"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
     </header>
+    <div class="pt-pick" role="radiogroup" aria-label="Sample patients">${patientList().map(x => `<button role="radio" aria-checked="${x.id === currentPatient}" class="pt-opt${x.id === currentPatient ? ' on' : ''}" data-patient="${x.id}"><b>${esc(x.name.split(' ')[0])}</b><small>${x.age} · ${esc(x.pkg)}</small><i class="st-${x.state}"></i></button>`).join('')}</div>
+    <p class="ov-story">${esc(p.story || '')}</p>
     <div class="ov-pkg"><small>Your package</small><b>${esc(o.pkg.name)}</b><span>Collected ${esc(p.collected)} · Ready ${esc(p.reported)}</span></div>
-    ${o.critical ? '<p class="ov-crit">A value is outside the critical limit. Please contact your doctor or the lab today.</p>' : ''}
+    ${o.critical ? (() => { const c = o.attention.filter(r => r.state === 'critical'); return `<div class="ov-crit" role="alert"><b>${esc(c.map(r => r.name).join(', '))} ${c.length > 1 ? 'are' : 'is'} outside the critical limit</b><span>This needs a prompt look, not alarm. Please contact your doctor or the lab today.</span>${c[0] && c[0].go ? `<button class="ov-link inline" ${goAttr(c[0].go)} data-key="${c[0].key}">See the result</button>` : ''}</div>`; })() : ''}
     <div class="ov-sum">
       <div class="ov-ring" style="--c:${C.toFixed(1)};--o:${(C * (1 - o.ok / o.total)).toFixed(1)}">
         <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="t"/><circle cx="50" cy="50" r="44" class="v"/></svg>
@@ -720,14 +760,15 @@ function renderOverview() {
       <button class="ov-btn" data-act="all">All results</button>
       <button class="ov-btn" data-act="print">Download PDF</button>
     </div>
+    ${(p.notes || []).length ? `<h3 class="ov-h">Notes from the lab</h3><ul class="ov-notes">${p.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
     <p class="ov-hist">Earlier reports: ${esc(o.visits.slice(0, -1).reverse().join(' · '))}. Each value shows how it has changed.</p>
-    <p class="ov-login">Sample report. Mobile number sign-in comes next. <button class="ov-link inline" data-act="signin">Preview sign-in</button></p>
+    <p class="ov-login">Sample reports with invented names and values. Mobile number sign-in comes next. <button class="ov-link inline" data-act="signin">Preview sign-in</button></p>
   </div>`;
   syncPill(o);
 }
 function syncPill(o) {
   if (!ovPill) return;
-  o = o || packageOverview(currentBody);
+  o = o || packageOverview(currentPatient);
   ovPill.innerHTML = `<span class="ov-pill-dot st-${o.critical ? 'critical' : o.flagged ? 'high' : 'normal'}"></span><span class="ov-pill-t"><b>${esc(o.pkg.short)} checkup</b><small>${o.flagged ? o.flagged + ' to review' : 'All in range'} · ${o.total} tests</small></span><span class="ov-pill-go">Summary</span>`;
   ovPill.setAttribute('aria-expanded', String(document.body.classList.contains('ov-open') || !document.body.classList.contains('ov-min')));
 }
@@ -747,6 +788,7 @@ if (ovEl) ovEl.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.id === 'ovClose') return closeOv();
+  if (b.dataset.patient) return setPatient(b.dataset.patient);
   const act = b.dataset.act;
   if (b.dataset.cat != null) {
     document.body.classList.remove('ov-open');
@@ -818,16 +860,32 @@ $('#sheetToggle').addEventListener('click', () => {
   if (open) { document.body.classList.remove('ov-open'); syncPill(); }
   $('#sheetToggle').setAttribute('aria-expanded', String(open));
 });
-$$('#switcher button').forEach(b => b.addEventListener('click', () => {
-  const body = b.dataset.body;
-  if (el.switcher.dataset.body === body) return;
+function syncSwitcher(body) {
   el.switcher.dataset.body = body;
   $$('#switcher button').forEach(x => {
     const on = x.dataset.body === body;
     x.classList.toggle('active', on);
     x.setAttribute('aria-pressed', String(on));
   });
-  switchBody(body);
+}
+// Open a sample patient's report. The body figure follows the patient's sex.
+function setPatient(id) {
+  id = patientKey(id);
+  if (id === currentPatient) return;
+  currentPatient = id;
+  const body = bodyOf(id);
+  syncSwitcher(body);
+  if (body !== currentBody) { switchBody(body); return; }
+  applyStatus();
+  renderOverview();
+  if (state === 'story') rerenderStory();
+  if (sx.el && !sx.el.hidden) renderSearch();
+}
+$$('#switcher button').forEach(b => b.addEventListener('click', () => {
+  const body = b.dataset.body;
+  if (el.switcher.dataset.body === body) return;
+  // The switch opens the first sample patient with that body.
+  setPatient(patientList().find(x => x.body === body).id);
 }));
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -871,7 +929,9 @@ const organGroups = {};
 let ready = false;
 let noGL = false;
 let bodiesReady = Promise.resolve();
-let currentBody = 'female';
+// The patient whose report is open. Each patient carries the body figure to show.
+let currentPatient = patientKey((location.search.match(/[?&]patient=([a-z]+)/) || [])[1] || 'ananya');
+let currentBody = bodyOf(currentPatient);
 const bodyMeshes = { female: null, male: null };
 let organIndex = -1;
 let organScale = 0;
@@ -1288,6 +1348,7 @@ function applyBrand() {
 async function boot() {
   el.story.inert = true;
   applyBrand();
+  syncSwitcher(currentBody);
   applyStatus();
   renderOverview();
   if (/[?&]signin\b/.test(location.search)) showSignin();

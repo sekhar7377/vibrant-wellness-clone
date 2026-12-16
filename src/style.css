@@ -749,3 +749,74 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offs
 
 /* Anything marked hidden stays out of the way, even when its class sets a display */
 [hidden]{display:none!important}
+
+/* ---------- lab-style report details: patient header, guideline bars, printed ranges ---------- */
+.r-patient{margin-bottom:6px}
+.pt-card{padding:16px 18px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(244,248,255,.86));box-shadow:0 10px 30px rgba(90,110,170,.10),inset 0 0 0 1px rgba(7,116,196,.08)}
+.pt-top{display:flex;align-items:center;gap:12px}
+.pt-top>div{flex:1;min-width:0}
+.pt-top b{display:block;font-size:16px;font-weight:700;line-height:1.2}
+.pt-top small{display:block;font-size:12px;opacity:.6;margin-top:2px}
+.pt-av{width:38px;height:38px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(140deg,var(--green),#6fa8ff)}
+.pt-pkg{flex:none;font-family:'UbuntuMono',monospace;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--green);padding:5px 9px;border-radius:99px;background:rgba(7,116,196,.08);max-width:46%;text-align:right;line-height:1.3}
+.pt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;margin:14px 0 0}
+.pt-grid div{min-width:0}
+.pt-grid dt{font-family:'UbuntuMono',monospace;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;opacity:.55}
+.pt-grid dd{margin:2px 0 0;font-size:12.5px;font-weight:600;line-height:1.35}
+.r-dept{font-family:'UbuntuMono',monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--green);margin:26px 0 -4px;display:flex;align-items:center;gap:10px}
+.r-dept:after{content:'';flex:1;height:1px;background:rgba(7,116,196,.18)}
+
+.g-wrap{margin:12px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(7,116,196,.05)}
+.g-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.g-head b{font-size:13.5px;font-weight:700}
+.g-head span{font-family:'UbuntuMono',monospace;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;opacity:.6;cursor:help;text-align:right}
+.g-bar{position:relative;display:flex;gap:3px;height:26px}
+.g-bar i{flex:1;display:flex;align-items:center;justify-content:center;border-radius:7px;background:color-mix(in srgb,var(--st) 18%,#fff);font-style:normal;min-width:0}
+.g-bar i.on{background:color-mix(in srgb,var(--st) 42%,#fff)}
+.g-bar i span{font-size:10.5px;font-weight:600;color:#3a4560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.g-bar em{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;border-radius:3px;background:var(--st);box-shadow:0 0 0 2px #fff,0 2px 8px rgba(40,60,110,.3)}
+.g-ticks{position:relative;height:16px;margin-top:4px}
+.g-ticks span{position:absolute;transform:translateX(-50%);font-family:'UbuntuMono',monospace;font-size:10.5px;color:#7a87a3}
+.g-note{font-size:12.5px!important;line-height:1.45!important;color:#5b6784!important;margin:6px 0 0!important}
+.g-targets{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.g-targets li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:7px 10px;border-radius:10px;background:#fff;font-size:12.5px}
+.g-targets li b{font-weight:600;font-family:'UbuntuMono',monospace;font-size:12px}
+.g-targets li em{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}
+.g-targets li.met em{color:#13744a;background:color-mix(in srgb,var(--st-normal) 16%,#fff)}
+.g-targets li.not em{color:#9a4a12;background:color-mix(in srgb,var(--st-high) 16%,#fff)}
+.bio-printed{display:flex;flex-direction:column;gap:2px;margin:0 0 10px;font-family:'UbuntuMono',monospace;font-size:12px;color:#4a5672}
+.bio-printed small{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;opacity:.6;margin-bottom:2px}
+.bio-meta{font-family:'UbuntuMono',monospace;font-size:11.5px!important;letter-spacing:.02em;color:#7a87a3!important}
+
+/* patient picker and summary additions */
+.pt-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
+.pt-opt{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:8px 10px;border-radius:13px;background:rgba(255,255,255,.6);text-align:left;box-shadow:inset 0 0 0 1px rgba(40,47,60,.07);transition:background .2s,box-shadow .2s,transform .2s}
+.pt-opt:hover{background:#fff;transform:translateY(-1px)}
+.pt-opt.on{background:#fff;box-shadow:inset 0 0 0 1.5px var(--green),0 6px 16px rgba(7,116,196,.12)}
+.pt-opt b{font-size:13px;font-weight:700}
+.pt-opt small{font-size:10.5px;opacity:.6}
+.pt-opt i{position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--st)}
+.ov-story{margin-top:10px;font-size:12.5px;line-height:1.45;opacity:.72}
+.ov-crit{display:flex;flex-direction:column;gap:4px}
+.ov-crit b{font-weight:700}
+.ov-crit .ov-link{align-self:flex-start;margin-top:2px;color:#8a1c20}
+.ov-notes{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:1.45;opacity:.75}
+@media (max-width:767px){
+ .pt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .g-bar i span{font-size:9.5px}
+}
+@media print{
+ .pv-dept{font-size:10pt;letter-spacing:.12em;text-transform:uppercase;text-align:center;margin:14pt 0 6pt;padding:3pt 0;border-top:1px solid #c9d3e6;border-bottom:1px solid #c9d3e6;color:#1d2433}
+ .pv-t td small{display:block;font-size:7.5pt;color:#7a87a3;margin-top:1pt}
+ .pv-t td.ref{font-size:8.5pt;color:#3a4560}
+ .pv-t td.v{font-weight:400}
+ .pv-t tr.out td.v{font-weight:700;color:#1d2433}
+ .pv-t td.v i{font-style:normal;font-size:8pt;margin-left:3pt}
+ .pv-crit{padding:6pt 8pt;border:1px solid #e5484d;color:#8a1c20;font-weight:700;margin:0 0 8pt}
+ .pv-notes{margin-top:10pt}
+ .pv-notes h2{color:#1d2433!important}
+ .pv-notes ul{margin:0;padding-left:14pt;font-size:8.5pt;color:#3a4560}
+ .pv-sign{display:flex;justify-content:space-between;margin-top:30pt;font-size:8.5pt;color:#5b6784}
+ .pv-sign span{border-top:1px solid #9aa6bf;padding-top:3pt;width:34%;text-align:center}
+ .pv-end{text-align:center;font-size:8.5pt;letter-spacing:.1em;text-transform:uppercase;color:#5b6784;margin-top:12pt}
+}
