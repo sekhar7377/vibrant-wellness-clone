@@ -526,7 +526,7 @@ function openStory(catIndex, tipIndex = 0) {
   applyView();
   if (!reduceMotion) {
     gsap.fromTo(el.reportPanel, { autoAlpha: 0, x: -44 }, { autoAlpha: 1, x: 0, duration: 1.0, ease: 'power3.out' });
-    gsap.fromTo(el.story.querySelector('.story-head'), { autoAlpha: 0, y: -18 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power2.out', delay: 0.1 });
+    gsap.fromTo(el.story.querySelector('.story-head'), { autoAlpha: 0, y: -18 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power2.out', delay: 0.1, clearProps: 'transform' });
     gsap.fromTo($$('.story-tab', el.storyTabs), { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.05, ease: 'power2.out', delay: 0.25 });
     gsap.fromTo(el.lens, { autoAlpha: 0, scale: 0.7, y: 18 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.9, ease: 'power3.out', delay: 0.2 });
   }
