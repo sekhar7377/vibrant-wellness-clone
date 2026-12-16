@@ -1039,11 +1039,13 @@ function setOrgan(i) {
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 try { if (typeof Worker !== 'undefined' && MeshoptDecoder.useWorkers) MeshoptDecoder.useWorkers(LITE ? 1 : 2); } catch (e) { /* main-thread decode */ }
+// Phones and slower laptops load lighter copies of the same bodies (about 30% of the triangles, same shape).
 const BODY_FILE = { female: 'skinF.glb', male: 'skinMB2.glb' };
+const BODY_FILE_LITE = { female: 'skinF_lite.glb', male: 'skinMB2_lite.glb' };
 const bodyLoads = {};
 function loadBody(which) {
   if (!bodyLoads[which]) {
-    bodyLoads[which] = loadModel('models/' + BODY_FILE[which]).then(root => {
+    bodyLoads[which] = loadModel('models/' + (LITE ? BODY_FILE_LITE : BODY_FILE)[which]).then(root => {
       bodyMeshes[which] = prepBody(root);
       root.visible = which === currentBody && state !== 'story';
       bodyGroup.add(root);
