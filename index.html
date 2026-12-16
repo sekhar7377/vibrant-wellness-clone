@@ -40,9 +40,9 @@
       <li><img src="assets/dots.svg" alt="">Advanced Software</li>
     </ul>
     <div class="hero-cta">
-      <button class="start" id="startBtn" aria-label="Start Experience">
+      <button class="start" id="startBtn" aria-label="View my report">
         <span class="pulse"></span>
-        <span class="inner"><span class="grad"></span><span class="label" data-text="Start Experience"></span></span>
+        <span class="inner"><span class="grad"></span><span class="label" data-text="View My Report"></span></span>
       </button>
     </div>
   </section>
@@ -111,6 +111,21 @@
       <span>Report</span>
     </button>
   </div>
+
+  <aside class="ov" id="overview" aria-label="Your report summary"></aside>
+  <button class="ov-pill" id="ovPill" aria-controls="overview" aria-expanded="false"></button>
+
+  <section class="signin" id="signin" role="dialog" aria-modal="true" aria-labelledby="signinTitle" hidden>
+    <div class="signin-card">
+      <span class="signin-brand" id="signinBrand">%BRAND_NAME%</span>
+      <h2 id="signinTitle">View your reports</h2>
+      <p class="signin-lead">Enter the mobile number you gave at the lab. You will get a one-time code to sign in.</p>
+      <label class="signin-field"><span>+91</span><input id="signinPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel-national" aria-label="Mobile number"></label>
+      <button class="signin-go" id="signinGo" disabled>Send code</button>
+      <p class="signin-soon">Mobile sign-in is being connected to the lab's report system. Until then, this opens a sample report.</p>
+      <button class="signin-demo" id="signinDemo">View sample report</button>
+    </div>
+  </section>
 
   <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search your results" hidden>
     <div class="search-box">

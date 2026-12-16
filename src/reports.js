@@ -3,6 +3,8 @@
 // Values come from lab-data.js and change with the female / male switch.
 import { PARAMS, PANELS, PATIENTS, VISITS, historyFor } from './lab-data.js';
 import { BRAND } from './brand.js';
+import { PACKAGES, packageFor, inPackage } from './packages.js';
+export { PACKAGES, packageFor };
 
 export const BRAND_NAME = BRAND.name;
 
@@ -90,7 +92,10 @@ export const SEVERITY = { normal: 0, borderline: 1, low: 2, high: 2, critical: 3
 export const worst = states => states.reduce((a, s) => (SEVERITY[s] > SEVERITY[a] ? s : a), 'normal');
 
 export function applies(key, sex) { const s = PARAMS[key].sex; return !s || s === sex; }
-export function panelKeys(pid, sex) { return PANELS[pid].params.filter(k => applies(k, sex)); }
+// Every test in a panel that applies to this sex, whether or not the package includes it.
+export function allKeys(pid, sex) { return PANELS[pid].params.filter(k => applies(k, sex)); }
+// Only the tests the patient's package includes: this is what the report shows.
+export function panelKeys(pid, sex) { const pkg = packageFor(sex); return allKeys(pid, sex).filter(k => inPackage(pkg, pid, k)); }
 function rangeFor(key, sex) { const r = PARAMS[key].range || {}; return r[sex] || r.all || {}; }
 
 export function flag(key, sex, v) {
@@ -141,7 +146,7 @@ export function patientFor(sex) {
 
 function patientLine(sex) {
   const p = patientFor(sex);
-  return `${p.name}, ${p.age}, ${p.sex} · Report ID ${p.id} · Sample collected ${p.collected} · Referred by ${p.doctor}`;
+  return `${p.name}, ${p.age}, ${p.sex} · ${packageFor(sex).name} · Report ID ${p.id} · Sample collected ${p.collected} · Referred by ${p.doctor}`;
 }
 
 /* Where a value sits on its range bar, as 0..1 positions. */
@@ -185,9 +190,24 @@ export function row(key, sex, extra = {}) {
 const rows = (keys, sex) => keys.map(k => row(k, sex));
 
 /* ---------------- report builders ---------------- */
+function notInPackageReport(panelId, sex) {
+  const panel = PANELS[panelId];
+  const pkg = packageFor(sex);
+  const keys = allKeys(panelId, sex);
+  return {
+    id: panelId, title: `${panel.name}: Not in Your Package`, tag: panel.test, excluded: true,
+    sections: [
+      { type: 'text', heading: 'The Brief', paras: [patientLine(sex), `These tests are not part of the ${pkg.name}, so there are no results for them in this report.`, 'If your doctor would like them checked, the lab can add them to your next visit.'] },
+      { type: 'list', heading: 'What These Tests Measure', items: keys.map(k => `${PARAMS[k].name}: ${PARAMS[k].what}`) },
+      { type: 'note', text: DISCLAIMER }
+    ]
+  };
+}
+
 function resultsReport(panelId, sex) {
   const panel = PANELS[panelId];
   const keys = panelKeys(panelId, sex);
+  if (!keys.length) return notInPackageReport(panelId, sex);
   const vals = PATIENTS[sex].values;
   const flagged = keys.filter(k => flag(k, sex, vals[k]) !== 'normal');
   const critical = keys.some(k => flag(k, sex, vals[k]) === 'critical');
@@ -231,7 +251,7 @@ function resultsReport(panelId, sex) {
 
 function aboutReport(panelId, sex) {
   const panels = panelId === 'cbc' ? ['rbc', 'wbc', 'plt'] : [panelId];
-  const keys = panels.flatMap(p => panelKeys(p, sex));
+  const keys = panels.flatMap(p => allKeys(p, sex));
   const head = panelId === 'cbc' ? PANELS.rbc : PANELS[panelId];
   const about = panelId === 'cbc'
     ? ['A Complete Blood Count looks at the three kinds of cells in your blood: red cells that carry oxygen, white cells that fight infection, and platelets that help blood clot.', 'It is one of the most common blood tests, needs no fasting, and is often the first test a doctor orders for tiredness, fever or a routine check-up.']
@@ -278,7 +298,45 @@ export function systemsFor(sex) {
     const states = keys.map(k => flag(k, sex, vals[k]));
     const flagged = states.filter(x => x !== 'normal').length;
     return { name: s.name, state: worst(states), flagged, total: keys.length, go: locate(s.panels[0]) };
-  });
+  }).filter(s => s.total);
+}
+
+/* Status of one tip (a group of tests on the body): worst flag, count flagged, tests included. */
+export function tipCounts(tip, sex) {
+  const vals = PATIENTS[sex].values;
+  const ids = [...new Set(tip.tabs.map(x => x.report).filter(id => PANELS[id]))];
+  if (!ids.length) return { state: 'normal', count: 0, total: -1, included: true };
+  const keys = ids.flatMap(id => panelKeys(id, sex));
+  const states = keys.map(k => flag(k, sex, vals[k]));
+  return { state: worst(states), count: states.filter(x => x !== 'normal').length, total: keys.length, included: keys.length > 0 };
+}
+
+/* The landing summary a patient sees first: their package, what is in it, and what needs a look. */
+export function packageOverview(sex) {
+  const pkg = packageFor(sex);
+  const vals = PATIENTS[sex].values;
+  const all = allEntries(sex);
+  const states = all.map(({ k }) => flag(k, sex, vals[k]));
+  const flaggedEntries = all.filter(({ k }) => flag(k, sex, vals[k]) !== 'normal')
+    .sort((a, b) => SEVERITY[flag(b.k, sex, vals[b.k])] - SEVERITY[flag(a.k, sex, vals[a.k])]);
+  const groups = Object.keys(PANELS).map(pid => {
+    const keys = panelKeys(pid, sex);
+    if (!keys.length) return null;
+    const st = keys.map(k => flag(k, sex, vals[k]));
+    return { pid, name: PANELS[pid].name, total: keys.length, flagged: st.filter(x => x !== 'normal').length, state: worst(st), go: locate(pid) };
+  }).filter(Boolean);
+  const excluded = Object.keys(PANELS).filter(pid => allKeys(pid, sex).length && !panelKeys(pid, sex).length)
+    .map(pid => ({ pid, name: PANELS[pid].name, go: locate(pid) }));
+  const score = healthScore(sex);
+  return {
+    pkg, patient: patientFor(sex), visits: VISITS, score,
+    word: score >= 90 ? 'Excellent' : score >= 80 ? 'Good' : score >= 65 ? 'Fair' : 'Needs Care',
+    total: all.length, ok: states.filter(x => x === 'normal').length, flagged: flaggedEntries.length,
+    critical: states.includes('critical'),
+    counts: { normal: states.filter(x => x === 'normal').length, borderline: states.filter(x => x === 'borderline').length, out: states.filter(x => x === 'low' || x === 'high').length, critical: states.filter(x => x === 'critical').length },
+    attention: flaggedEntries.map(({ k, pid }) => row(k, sex, { panel: PANELS[pid].name, go: locate(pid) })),
+    groups, excluded
+  };
 }
 
 /* Worst result and count of flagged values for each body category. */
@@ -407,7 +465,7 @@ export function getReport(id, sex = 'female') {
 /* Everything for the printable report. */
 export function printData(sex) {
   return {
-    brand: BRAND, patient: patientFor(sex), score: healthScore(sex), visits: VISITS,
+    brand: BRAND, patient: patientFor(sex), score: healthScore(sex), visits: VISITS, pkg: packageFor(sex),
     panels: Object.keys(PANELS).map(pid => ({ name: PANELS[pid].name, test: PANELS[pid].test, rows: rows(panelKeys(pid, sex), sex) })).filter(p => p.rows.length)
   };
 }

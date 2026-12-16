@@ -2,13 +2,18 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import gsap from 'gsap';
-import { CATEGORIES, getReport, BRAND_NAME, FLAG_LABEL, categoryStatus, searchIndex, printData } from './reports.js';
+import { CATEGORIES, getReport, BRAND_NAME, FLAG_LABEL, categoryStatus, searchIndex, printData, packageOverview, tipCounts, locate } from './reports.js';
+import { AUTH_READY, validMobile } from './patient-source.js';
 import { BRAND } from './brand.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const isMobile = () => innerWidth < 768;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Performance tier: phones, tablets and low-memory laptops get a lighter render path.
+const coarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
+let LITE = isMobile() || coarse || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+document.documentElement.classList.toggle('perf-lite', LITE);
 
 const HOTSPOT = [
   { x: 0, y: 4.36, z: 0.12 },
@@ -92,9 +97,9 @@ const ANCHOR = {
     b.innerHTML = `<img src="assets/${c.icon}.svg" alt=""><span>${c.name}</span><em class="cat-chip" aria-hidden="true"><i></i><b></b></em>
       <svg class="chev" viewBox="0 0 8 12" fill="none" aria-hidden="true"><path d="M1 1l5 5-5 5" stroke="#282f3c" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     b.addEventListener('click', () => { closeSheet(); openCategory(i); });
-    b.addEventListener('mouseenter', () => { hoverCat = i; });
+    b.addEventListener('mouseenter', () => { hoverCat = i; ensureOrgan(CATEGORIES[i].model); });
     b.addEventListener('mouseleave', () => { if (hoverCat === i) hoverCat = -1; });
-    b.addEventListener('focus', () => { hoverCat = i; });
+    b.addEventListener('focus', () => { hoverCat = i; ensureOrgan(CATEGORIES[i].model); });
     b.addEventListener('blur', () => { if (hoverCat === i) hoverCat = -1; });
     list.appendChild(b);
   });
@@ -133,9 +138,10 @@ const gridLines = $('.grid-lines');
 const hotspotEls = $$('.hotspot');
 const _proj = new THREE.Vector3();
 let organEntries = [];
-const MAX_DPR = isMobile() ? 1.25 : 1.5;
-let curDPR = MAX_DPR;
-let qAcc = 0, qFrames = 0, qCool = 0;
+const MAX_DPR = LITE ? 1.25 : 1.5;
+const START_DPR = LITE ? 1 : 1.25;
+let curDPR = START_DPR;
+let qAcc = 0, qFrames = 0, qCool = 0, qLow = 0;
 function setDPR(v) { curDPR = v; renderer.setPixelRatio(v); renderer.setSize(innerWidth, innerHeight, false); }
 function adaptQuality(dt) {
   if (document.hidden) { qAcc = 0; qFrames = 0; return; }
@@ -144,11 +150,16 @@ function adaptQuality(dt) {
   const fps = qFrames / qAcc; qAcc = 0; qFrames = 0;
   if (qCool > 0) { qCool--; return; }
   const dpr = renderer.getPixelRatio();
-  if (fps < 42 && dpr > 0.76) { setDPR(Math.max(0.75, dpr - 0.25)); qCool = 1; }
-  else if (fps > 57 && dpr < MAX_DPR) { setDPR(Math.min(MAX_DPR, dpr + 0.15)); qCool = 2; }
+  if (fps < 42 && dpr > 0.76) { setDPR(Math.max(0.75, dpr - 0.25)); qCool = 1; qLow = 0; }
+  else if (fps < 40 && !LITE && ++qLow >= 2) goLite();
+  else if (fps > 57 && dpr < MAX_DPR) { setDPR(Math.min(MAX_DPR, dpr + 0.15)); qCool = 2; qLow = 0; }
 }
 
-function setState(s) { state = s; }
+function setState(s) {
+  state = s;
+  document.body.classList.toggle('ov-on', s === 'body');
+  if (s !== 'body') { document.body.classList.remove('ov-open'); syncPill(); }
+}
 function reportAt(tip, i) { return getReport(tip.tabs[i].report, currentBody); }
 
 function showHsLabel(i) {
@@ -183,6 +194,8 @@ function applyStatus() {
 const STATES = ['normal', 'borderline', 'low', 'high', 'critical'];
 const SEV = { normal: 0, borderline: 1, low: 2, high: 2, critical: 3 };
 function tipStatus(tip) {
+  const c = tipCounts(tip, currentBody);
+  if (c.total >= 0) return { state: c.state, count: c.count, included: c.included };
   let w = 'normal', n = 0;
   tip.tabs.forEach(t => {
     if (/:about$|^legend$|^all$/.test(t.report)) return;
@@ -191,7 +204,7 @@ function tipStatus(tip) {
       s.rows.forEach(r => { if (r.state !== 'normal') n++; if (SEV[r.state] > SEV[w]) w = r.state; });
     });
   });
-  return { state: w, count: n };
+  return { state: w, count: n, included: true };
 }
 function hideHsLabel() {
   hsIndex = -1;
@@ -218,6 +231,10 @@ function showBody() {
   hotOn(true);
   setOrgan(-1);
   applyView();
+  syncPill();
+  // Phones: open the summary sheet the first time, so the patient lands on their overview.
+  if (isMobile() && !showBody.seen) setTimeout(openOv, reduceMotion ? 0 : 700);
+  showBody.seen = true;
 }
 
 function hotOn(v) { $$('.hotspot').forEach(h => h.classList.toggle('on', !!v)); }
@@ -266,8 +283,10 @@ function renderTips(i) {
     const st = tipStatus(t);
     const n = st.count;
     b.classList.add('st-' + st.state);
-    b.setAttribute('aria-label', `Open ${t.label} report, ${n ? n + ' to review' : 'all in range'}`);
-    b.innerHTML = `<span class="ring"></span><span class="txt">${t.label}<em class="tip-chip">${n ? n + ' to review' : 'All clear'}</em></span>`;
+    if (!st.included) b.classList.add('excluded');
+    const chip = !st.included ? 'Not in package' : n ? n + ' to review' : 'All clear';
+    b.setAttribute('aria-label', `Open ${t.label}, ${!st.included ? 'not in your package' : n ? n + ' to review' : 'all in range'}`);
+    b.innerHTML = `<span class="ring"></span><span class="txt">${t.label}<em class="tip-chip">${chip}</em></span>`;
     b.addEventListener('click', () => openStory(i, k));
     el.tips.appendChild(b);
   });
@@ -321,7 +340,7 @@ function sectionHTML(s) {
   if (s.type === 'video') {
     const src = s.src || (CATEGORIES[activeCat].tips[activeTip] || {}).video;
     if (!src) return '';
-    return `<section class="r-sec r-video-wrap"><div class="r-video"><video src="${src}" muted loop playsinline preload="metadata" aria-hidden="true"></video></div></section>`;
+    return `<section class="r-sec r-video-wrap"><div class="r-video"><video src="${src}" muted loop playsinline preload="none" aria-hidden="true"></video></div></section>`;
   }
   if (s.type === 'biomarkers') {
     const go = s.go ? ` <button class="r-link" data-go="${s.go.cat},${s.go.tip},${s.go.tab}">Open panel</button>` : '';
@@ -402,7 +421,27 @@ function revealReportBlocks() {
   parts.forEach(p => { gsap.set(p, { autoAlpha: 0 }); rowObserver.observe(p); });
 }
 
+// Only one video decodes at a time: the report clip plays while it is on screen, the lens clip otherwise.
+let vidIO = null, reportVidOn = false;
+function playWhenSeen(v) {
+  if (vidIO) vidIO.disconnect();
+  if (typeof IntersectionObserver === 'undefined') { v.play().catch(() => {}); return; }
+  vidIO = new IntersectionObserver(([en]) => {
+    reportVidOn = en.isIntersecting;
+    if (en.isIntersecting) {
+      v.play().catch(() => {});
+      if (!el.lensVideo.paused) el.lensVideo.pause();
+    } else {
+      v.pause();
+      if (el.lensVideo.getAttribute('src') && el.lensVideo.paused) el.lensVideo.play().catch(() => {});
+    }
+  }, { root: el.reportScroll, threshold: 0.35 });
+  vidIO.observe(v);
+}
+
 function stopReportVideos() {
+  if (vidIO) { vidIO.disconnect(); vidIO = null; }
+  reportVidOn = false;
   $$('.r-video video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
 }
 
@@ -415,7 +454,7 @@ function renderReport(report, animate = true, label = '') {
   el.reportScroll.scrollTop = 0;
 
   const v = el.reportScroll.querySelector('.r-video video');
-  if (v) { v.play().catch(() => {}); v.addEventListener('mouseenter', () => v.play().catch(() => {})); }
+  if (v) playWhenSeen(v);
 
   updateProgress();
   if (animate && !reduceMotion) gsap.fromTo(el.reportScroll, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power2.out' });
@@ -427,7 +466,7 @@ function setLens(videoSrc) {
   if (videoSrc) {
     if (el.lensVideo.getAttribute('src') !== videoSrc) {
       el.lensVideo.src = videoSrc;
-      el.lensVideo.play().catch(() => {});
+      if (!reportVidOn) el.lensVideo.play().catch(() => {});
     }
   } else {
     el.lensVideo.pause();
@@ -627,7 +666,8 @@ function printReport() {
   const rowsHTML = rs => rs.map(r => `<tr class="st-${r.state}"><td>${esc(r.name)}</td><td class="v">${esc(r.value)}</td><td>${esc(r.unit)}</td><td>${esc(r.range)}</td><td class="f">${r.state === 'normal' ? '' : esc(r.label)}</td><td class="h">${r.hist ? r.hist.slice(0, 2).map(h => esc(fmtNum(h.value, r.dp))).join(' · ') : ''}</td></tr>`).join('');
   const html = `<header class="pv-head">${logo}<div><b>Laboratory Report</b><span>${esc(d.brand.tagline)}</span></div></header>
     <table class="pv-pt"><tr><td>Patient</td><td><b>${esc(p.name)}</b>, ${esc(p.age)}, ${esc(p.sex)}</td><td>Report ID</td><td>${esc(p.id)}</td></tr>
-    <tr><td>Collected</td><td>${esc(p.collected)}</td><td>Referred by</td><td>${esc(p.doctor)}</td></tr>
+    <tr><td>Package</td><td>${esc(d.pkg.name)}</td><td>Referred by</td><td>${esc(p.doctor)}</td></tr>
+    <tr><td>Collected</td><td>${esc(p.collected)}</td><td>Reported</td><td>${esc(p.reported)}</td></tr>
     <tr><td>Health score</td><td>${d.score} / 100</td><td>Earlier reports</td><td>${esc(d.visits.slice(0, 2).join(', '))}</td></tr></table>
     ${d.panels.map(pn => `<section><h2>${esc(pn.name)} <small>${esc(pn.test)}</small></h2><table class="pv-t"><thead><tr><th>Test</th><th>Result</th><th>Unit</th><th>Reference range</th><th>Flag</th><th>Earlier</th></tr></thead><tbody>${rowsHTML(pn.rows)}</tbody></table></section>`).join('')}
     <footer class="pv-foot">${esc(d.brand.footer)} · These results are for information only. Please discuss them with your doctor.</footer>`;
@@ -635,6 +675,112 @@ function printReport() {
   if (!pv) { pv = document.createElement('div'); pv.id = 'printView'; pv.className = 'print-view'; document.body.appendChild(pv); }
   pv.innerHTML = html;
   try { window.print(); } catch (e) { /* printing not available */ }
+}
+
+/* ---------------- report summary (the patient's landing view) ---------------- */
+const ovEl = $('#overview');
+const ovPill = $('#ovPill');
+const goAttr = go => go ? `data-cat="${go.cat}" data-tip="${go.tip}" data-tab="${go.tab}"` : '';
+const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+function renderOverview() {
+  if (!ovEl) return;
+  const o = packageOverview(currentBody);
+  const p = o.patient;
+  const C = 2 * Math.PI * 44;
+  const att = o.attention.slice(0, 4);
+  const countLine = [
+    ['normal', o.counts.normal, 'in range'],
+    ['borderline', o.counts.borderline, 'borderline'],
+    ['high', o.counts.out, 'low or high'],
+    ['critical', o.counts.critical, 'critical']
+  ].filter(x => x[1]).map(([st, n, w]) => `<li class="st-${st}"><i></i><b>${n}</b> ${w}</li>`).join('');
+  ovEl.innerHTML = `<div class="ov-inner">
+    <header class="ov-head">
+      <span class="ov-av" aria-hidden="true">${esc(initials(p.name))}</span>
+      <div class="ov-who"><b>${esc(p.name)}</b><small>${esc(p.age)} · ${esc(p.sex)} · ${esc(p.id)}</small></div>
+      <button class="ov-x" id="ovClose" aria-label="Hide summary"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="ov-pkg"><small>Your package</small><b>${esc(o.pkg.name)}</b><span>Collected ${esc(p.collected)} · Ready ${esc(p.reported)}</span></div>
+    ${o.critical ? '<p class="ov-crit">A value is outside the critical limit. Please contact your doctor or the lab today.</p>' : ''}
+    <div class="ov-sum">
+      <div class="ov-ring" style="--c:${C.toFixed(1)};--o:${(C * (1 - o.ok / o.total)).toFixed(1)}">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="t"/><circle cx="50" cy="50" r="44" class="v"/></svg>
+        <span><b>${o.ok}</b><small>of ${o.total}<br>in range</small></span>
+      </div>
+      <ul class="ov-counts">${countLine}</ul>
+    </div>
+    ${att.length ? `<h3 class="ov-h">Needs a look <span>${o.flagged}</span></h3>
+    <div class="ov-att">${att.map(r => `<button class="ov-row st-${r.state}" ${goAttr(r.go)} data-key="${r.key}"><span class="n"><b>${esc(r.name)}</b><small>${esc(r.panel)}</small></span><span class="v"><b>${esc(r.value)}</b> ${esc(r.unit)}<em>${esc(r.label)}</em></span></button>`).join('')}</div>
+    ${o.flagged > att.length ? `<button class="ov-link" data-act="summary">See all ${o.flagged} that need a look</button>` : ''}` : '<p class="ov-clear">Every value is within its reference range.</p>'}
+    <h3 class="ov-h">Tests in your package <span>${o.groups.length} groups · ${o.total} tests</span></h3>
+    <div class="ov-groups">${o.groups.map(g => `<button class="ov-g st-${g.state}" ${goAttr(g.go)}><i></i><span>${esc(g.name)}</span><small>${g.flagged ? g.flagged + ' to review' : 'All ' + g.total + ' in range'}</small></button>`).join('')}</div>
+    ${o.excluded.length ? `<p class="ov-ex">Not in this package: ${o.excluded.map(e => esc(e.name)).join(', ')}.</p>` : ''}
+    <div class="ov-acts">
+      <button class="ov-btn primary" data-act="body">Explore on the body</button>
+      <button class="ov-btn" data-act="all">All results</button>
+      <button class="ov-btn" data-act="print">Download PDF</button>
+    </div>
+    <p class="ov-hist">Earlier reports: ${esc(o.visits.slice(0, -1).reverse().join(' · '))}. Each value shows how it has changed.</p>
+    <p class="ov-login">Sample report. Mobile number sign-in comes next. <button class="ov-link inline" data-act="signin">Preview sign-in</button></p>
+  </div>`;
+  syncPill(o);
+}
+function syncPill(o) {
+  if (!ovPill) return;
+  o = o || packageOverview(currentBody);
+  ovPill.innerHTML = `<span class="ov-pill-dot st-${o.critical ? 'critical' : o.flagged ? 'high' : 'normal'}"></span><span class="ov-pill-t"><b>${esc(o.pkg.short)} checkup</b><small>${o.flagged ? o.flagged + ' to review' : 'All in range'} · ${o.total} tests</small></span><span class="ov-pill-go">Summary</span>`;
+  ovPill.setAttribute('aria-expanded', String(document.body.classList.contains('ov-open') || !document.body.classList.contains('ov-min')));
+}
+function openOv() {
+  if (isMobile()) { document.body.classList.add('ov-open'); closeSheet(); }
+  else document.body.classList.remove('ov-min');
+  syncPill();
+  const x = $('#ovClose'); if (x) x.focus({ preventScroll: true });
+}
+function closeOv() {
+  if (isMobile()) document.body.classList.remove('ov-open');
+  else document.body.classList.add('ov-min');
+  syncPill();
+}
+if (ovPill) ovPill.addEventListener('click', openOv);
+if (ovEl) ovEl.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'ovClose') return closeOv();
+  const act = b.dataset.act;
+  if (b.dataset.cat != null) {
+    document.body.classList.remove('ov-open');
+    return goTo({ cat: +b.dataset.cat, tip: +b.dataset.tip, tab: +b.dataset.tab }, b.dataset.key);
+  }
+  if (act === 'summary' || act === 'all') { document.body.classList.remove('ov-open'); return goTo(locate(act)); }
+  if (act === 'print') return printReport();
+  if (act === 'body') return closeOv();
+  if (act === 'signin') return showSignin();
+});
+
+/* Sign-in placeholder: the screen is ready, sending the code waits for the lab's system. */
+const signEl = $('#signin');
+function showSignin() {
+  if (!signEl) return;
+  signEl.hidden = false;
+  requestAnimationFrame(() => signEl.classList.add('on'));
+  const brand = $('#signinBrand'); if (brand) brand.textContent = BRAND_NAME;
+  setTimeout(() => { const i = $('#signinPhone'); if (i) i.focus({ preventScroll: true }); }, 60);
+}
+function hideSignin() {
+  if (!signEl || signEl.hidden) return;
+  signEl.classList.remove('on');
+  setTimeout(() => { signEl.hidden = true; }, reduceMotion ? 0 : 300);
+}
+if (signEl) {
+  const ph = $('#signinPhone'), go = $('#signinGo');
+  ph.addEventListener('input', () => {
+    ph.value = ph.value.replace(/\D/g, '').slice(0, 10);
+    go.disabled = !(AUTH_READY && validMobile(ph.value));
+  });
+  go.title = AUTH_READY ? '' : 'Coming soon';
+  $('#signinDemo').addEventListener('click', hideSignin);
+  signEl.addEventListener('keydown', e => { if (e.key === 'Escape') hideSignin(); });
 }
 
 /* ---------------- sound ---------------- */
@@ -669,6 +815,7 @@ $('#nextBtn').addEventListener('click', () => {
 });
 $('#sheetToggle').addEventListener('click', () => {
   const open = el.cats.classList.toggle('open');
+  if (open) { document.body.classList.remove('ov-open'); syncPill(); }
   $('#sheetToggle').setAttribute('aria-expanded', String(open));
 });
 $$('#switcher button').forEach(b => b.addEventListener('click', () => {
@@ -689,6 +836,8 @@ document.addEventListener('keydown', e => {
   if (sx.el && !sx.el.hidden) { if (e.key === 'Escape') closeSearch(); return; }
   if (e.key === '/' && state !== 'hero') { e.preventDefault(); openSearch(); return; }
   if (e.key === 'Escape') {
+    if (signEl && !signEl.hidden) { hideSignin(); return; }
+    if (document.body.classList.contains('ov-open')) { closeOv(); return; }
     if (el.cats.classList.contains('open')) { closeSheet(); return; }
     goBack();
     return;
@@ -758,8 +907,8 @@ function applyView() {
 }
 
 function initScene() {
-  renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, alpha: true, powerPreference: 'high-performance' });
-  curDPR = Math.min(devicePixelRatio || 1, MAX_DPR);
+  renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: !LITE && (devicePixelRatio || 1) < 2, alpha: true, powerPreference: 'high-performance', stencil: false });
+  curDPR = Math.min(devicePixelRatio || 1, START_DPR);
   renderer.setPixelRatio(curDPR);
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -817,6 +966,7 @@ function onResize() {
   measureTips();
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  poke(400);
   applyView();
 }
 
@@ -844,19 +994,41 @@ const sharedBodyMat = new THREE.MeshPhysicalMaterial({
   envMapIntensity: 1.9, sheen: 0.85, sheenColor: 0xd6e6ff, sheenRoughness: 0.4
 });
 
+const organMats = [];
+// Drop to the lighter render path (also used when a laptop can't keep up).
+function goLite() {
+  LITE = true;
+  document.documentElement.classList.add('perf-lite');
+  liteMaterials();
+}
+function liteMaterials() {
+  sharedBodyMat.sheen = 0;
+  sharedBodyMat.clearcoat = 0;
+  sharedBodyMat.envMapIntensity = 2.1;
+  sharedBodyMat.needsUpdate = true;
+  organMats.forEach(m => { m.sheen = 0; m.iridescence = 0; m.clearcoat = 0.4; m.needsUpdate = true; });
+}
+if (LITE) liteMaterials();
+
 function prepBody(root) {
   root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material = sharedBodyMat; o.castShadow = false; } });
   return root;
 }
 
-const organMat = () => new THREE.MeshPhysicalMaterial({
-  color: 0xe8144a, roughness: 0.42, metalness: 0.0, clearcoat: 0.7, clearcoatRoughness: 0.24,
-  sheen: 1, sheenColor: 0xff9fbe, emissive: 0x7a0018, emissiveIntensity: 0.22,
-  envMapIntensity: 1.8, iridescence: 0.35, depthTest: false, depthWrite: false, transparent: true, opacity: 1
-});
+const organMat = () => {
+  const m = new THREE.MeshPhysicalMaterial({
+    color: 0xe8144a, roughness: 0.42, metalness: 0.0, clearcoat: LITE ? 0.4 : 0.7, clearcoatRoughness: 0.24,
+    sheen: LITE ? 0 : 1, sheenColor: 0xff9fbe, emissive: 0x7a0018, emissiveIntensity: 0.22,
+    envMapIntensity: 1.8, iridescence: LITE ? 0 : 0.35, depthTest: false, depthWrite: false, transparent: true, opacity: 1
+  });
+  organMats.push(m);
+  return m;
+};
 
 function setOrgan(i) {
   organIndex = i;
+  if (i >= 0) ensureOrgan(CATEGORIES[i].model);
+  poke(1300);
   Object.values(organGroups).forEach(g => { g.visible = false; });
   if (i >= 0 && organGroups[CATEGORIES[i].model]) organGroups[CATEGORIES[i].model].visible = true;
   const want = i >= 0 ? (state === 'story' ? 2.15 : 1.15) : 0;
@@ -866,6 +1038,45 @@ function setOrgan(i) {
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
+try { if (typeof Worker !== 'undefined' && MeshoptDecoder.useWorkers) MeshoptDecoder.useWorkers(LITE ? 1 : 2); } catch (e) { /* main-thread decode */ }
+const BODY_FILE = { female: 'skinF.glb', male: 'skinMB2.glb' };
+const bodyLoads = {};
+function loadBody(which) {
+  if (!bodyLoads[which]) {
+    bodyLoads[which] = loadModel('models/' + BODY_FILE[which]).then(root => {
+      bodyMeshes[which] = prepBody(root);
+      root.visible = which === currentBody && state !== 'story';
+      bodyGroup.add(root);
+      return root;
+    });
+    bodyLoads[which].catch(() => { delete bodyLoads[which]; });
+  }
+  return bodyLoads[which];
+}
+const organLoads = {};
+function ensureOrgan(name) {
+  if (noGL || !name || !organRoot) return Promise.resolve(null);
+  if (!organLoads[name]) {
+    organLoads[name] = loadModel('models/' + name + '.glb').then(g => {
+      const mat = organMat();
+      g.traverse(o => { if (o.isMesh) { o.material = mat; o.frustumCulled = false; o.renderOrder = 20; } });
+      const box = new THREE.Box3().setFromObject(g);
+      const c = box.getCenter(new THREE.Vector3());
+      g.position.set(-c.x, -c.y, -c.z);
+      const grp = new THREE.Group();
+      grp.add(g);
+      grp.visible = false;
+      grp.renderOrder = 20;
+      organRoot.add(grp);
+      organGroups[name] = grp;
+      organEntries = Object.entries(organGroups);
+      poke(600);
+      return grp;
+    });
+    organLoads[name].catch(e => { console.warn('Organ model failed to load', name, e); delete organLoads[name]; });
+  }
+  return organLoads[name];
+}
 
 function loadModel(url) {
   return new Promise((res, rej) => loader.load(url, gltf => res(gltf.scene), undefined, rej));
@@ -876,12 +1087,13 @@ async function switchBody(which) {
   const token = ++switchToken;
   currentBody = which;
   applyStatus();
+  renderOverview();
   if (state === 'story') rerenderStory();
   if (sx.el && !sx.el.hidden) renderSearch();
   if (noGL) return;
   try { await bodiesReady; } catch (e) { /* fall through and try a direct load */ }
   if (!bodyMeshes[which]) {
-    try { bodyMeshes[which] = prepBody(await loadModel('models/' + (which === 'female' ? 'skinF.glb' : 'skinMB2.glb'))); }
+    try { await loadBody(which); }
     catch (e) { return; }
   }
   if (token !== switchToken) return;
@@ -890,16 +1102,28 @@ async function switchBody(which) {
   nb.visible = state !== 'story';
   nb.traverse(o => { if (o.isMesh) o.material = sharedBodyMat; });
   if (!nb.parent) bodyGroup.add(nb);
+  poke(900);
   if (!reduceMotion) {
     gsap.fromTo(nb.scale, { x: 1.012, y: 1.012, z: 1.012 }, { x: 1, y: 1, z: 1, duration: 0.8, ease: 'power2.out' });
   }
 }
 
+let activeUntil = 0, lastRender = 0;
+function poke(ms = 700) { activeUntil = Math.max(activeUntil, performance.now() + ms); }
 function loop(t) {
   requestAnimationFrame(loop);
   if (!renderer || document.hidden) return;
   const dt = Math.min(0.05, (t - (clock.last || t)) / 1000);
   clock.last = t; clock.t += dt;
+  const wantAlpha = state === 'story' ? 0.22 : state === 'category' ? 0.5 : 1;
+  const busy = t < activeUntil || hoverCat >= 0 || gsap.isTweening(cam)
+    || Math.abs(pointer.tx - pointer.x) > 0.0008 || Math.abs(pointer.ty - pointer.y) > 0.0008
+    || Math.abs(wantAlpha - sharedBodyMat.opacity) > 0.004;
+  // Phone report view: the panel covers the figure, so hold the last frame.
+  const covered = isMobile() && state === 'story';
+  const idleGap = covered ? Infinity : 1000 / 30;
+  if (!busy && t - lastRender < idleGap) return;
+  lastRender = t;
   pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 6);
   pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 6);
 
@@ -949,15 +1173,18 @@ function loop(t) {
       const a = HOTSPOT[i];
       _proj.set(a.x, a.y, a.z).project(camera);
       const vis = _proj.z < 1;
-      h.style.display = vis ? 'flex' : 'none';
-      h.style.left = ((_proj.x * 0.5 + 0.5) * innerWidth).toFixed(1) + 'px';
-      h.style.top = ((-_proj.y * 0.5 + 0.5) * innerHeight).toFixed(1) + 'px';
+      const disp = vis ? 'flex' : 'none';
+      if (h._d !== disp) { h.style.display = disp; h._d = disp; }
+      const x = Math.round((_proj.x * 0.5 + 0.5) * innerWidth), y = Math.round((-_proj.y * 0.5 + 0.5) * innerHeight);
+      if (x !== h._x) { h.style.left = x + 'px'; h._x = x; }
+      if (y !== h._y) { h.style.top = y + 'px'; h._y = y; }
     });
     if (hsIndex >= 0) {
       const h = hotspotEls[hsIndex];
-      if (h) {
-        el.hsLabel.style.left = (parseFloat(h.style.left) + 34) + 'px';
-        el.hsLabel.style.top = h.style.top;
+      if (h && (h._x + 34 !== el.hsLabel._x || h._y !== el.hsLabel._y)) {
+        el.hsLabel._x = h._x + 34; el.hsLabel._y = h._y;
+        el.hsLabel.style.left = el.hsLabel._x + 'px';
+        el.hsLabel.style.top = h._y + 'px';
       }
     }
   }
@@ -971,18 +1198,20 @@ function loop(t) {
     const y = (-_proj.y * 0.5 + 0.5) * innerHeight;
     [...el.tips.children].forEach((tip, k) => {
       const tw = tip._w || 220;
+      let L, T;
       if (isMobile()) {
-        tip.style.left = Math.max(10, innerWidth - tw - 14) + 'px';
-        tip.style.top = (innerHeight * 0.36 + k * 56) + 'px';
+        L = Math.max(10, innerWidth - tw - 14);
+        T = Math.round(innerHeight * 0.36 + k * 56);
       } else {
-        const left = Math.min(innerWidth - tw - 12, Math.max(52, x - 30));
-        tip.style.left = left + 'px';
-        tip.style.top = (y + k * 66) + 'px';
+        L = Math.round(Math.min(innerWidth - tw - 12, Math.max(52, x - 30)));
+        T = Math.round(y + k * 66);
       }
+      if (tip._L !== L) { tip.style.left = L + 'px'; tip._L = L; }
+      if (tip._T !== T) { tip.style.top = T + 'px'; tip._T = T; }
     });
   }
 
-  adaptQuality(dt);
+  if (busy) adaptQuality(dt);
   renderer.render(scene, camera);
 }
 
@@ -1057,6 +1286,8 @@ async function boot() {
   el.story.inert = true;
   applyBrand();
   applyStatus();
+  renderOverview();
+  if (/[?&]signin\b/.test(location.search)) showSignin();
   try {
     if (!webglAvailable()) throw new Error('WebGL unavailable');
     initScene();
@@ -1070,38 +1301,24 @@ async function boot() {
 
   if (!noGL) {
     $('#gl').style.opacity = '1';
-    const loadBodies = async () => {
-      const [f, m] = await Promise.all([loadModel('models/skinF.glb'), loadModel('models/skinMB2.glb')]);
-      bodyMeshes.female = prepBody(f);
-      bodyMeshes.male = prepBody(m);
-      bodyGroup.add(f); bodyGroup.add(m);
-      f.visible = currentBody === 'female';
-      m.visible = currentBody === 'male';
+    const loadBodies = () => loadBody(currentBody);
+    const idle = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
+    // Organs and the second body arrive one at a time after first paint, so the opening stays smooth.
+    const prefetch = () => {
+      const queue = [currentBody === 'female' ? 'male' : 'female', 'brain', 'heart', 'liver', 'intestine', 'glands', 'dna', 'cellNew'];
+      const next = () => {
+        const item = queue.shift();
+        if (!item) { ready = true; return; }
+        const p = BODY_FILE[item] ? loadBody(item) : ensureOrgan(item);
+        p.catch(() => {}).then(() => idle(next));
+      };
+      idle(next);
     };
 
-    const loadOrgans = async () => {
-      const organs = ['brain', 'heart', 'liver', 'intestine', 'glands', 'dna', 'cellNew'];
-      await Promise.all(organs.map(async name => {
-        const g = await loadModel('models/' + name + '.glb');
-        const mat = organMat();
-        g.traverse(o => { if (o.isMesh) { o.material = mat; o.frustumCulled = false; o.renderOrder = 20; } });
-        const box = new THREE.Box3().setFromObject(g);
-        const c = box.getCenter(new THREE.Vector3());
-        g.position.set(-c.x, -c.y, -c.z);
-        const grp = new THREE.Group();
-        grp.add(g);
-        grp.visible = false;
-        grp.renderOrder = 20;
-        organRoot.add(grp);
-        organGroups[name] = grp;
-      }));
-      organEntries = Object.entries(organGroups);
-      ready = true;
-    };
 
     bodiesReady = loadBodies().catch(e => { console.warn('Body models failed to load', e); });
     await Promise.race([bodiesReady, new Promise(r => setTimeout(r, 3200))]);
-    bodiesReady.then(() => loadOrgans()).catch(e => console.warn('Organ models failed to load', e));
+    bodiesReady.then(() => setTimeout(prefetch, 2500));
     applyView();
   }
 

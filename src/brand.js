@@ -25,10 +25,10 @@ const DEMO = {
 export const BRAND = (import.meta.env.VITE_BRAND === 'vijaya' || import.meta.env.VITE_BRAND === 'Vijaya')
   ? {
       key: 'vijaya',
-      name: 'Vijaya Diagnostic Centre',
+      name: 'Vijaya Diagnostics',
       short: 'Vijaya',
       tagline: 'Interactive Health Report',
-      idPrefix: 'VDC',
+      idPrefix: 'VD',
       logos: { light: null, dark: null, mark: null, favicon: null },
       colors: null,
       footer: 'Sample report · for demonstration'
