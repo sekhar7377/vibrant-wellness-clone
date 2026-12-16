@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import gsap from 'gsap';
-import { CATEGORIES, getReport, BRAND_NAME } from './reports.js';
+import { CATEGORIES, getReport, BRAND_NAME, FLAG_LABEL, categoryStatus, searchIndex, printData } from './reports.js';
+import { BRAND } from './brand.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -88,7 +89,7 @@ const ANCHOR = {
     const b = document.createElement('button');
     b.className = 'cat';
     b.dataset.index = i;
-    b.innerHTML = `<img src="assets/${c.icon}.svg" alt=""><span>${c.name}</span>
+    b.innerHTML = `<img src="assets/${c.icon}.svg" alt=""><span>${c.name}</span><em class="cat-chip" aria-hidden="true"><i></i><b></b></em>
       <svg class="chev" viewBox="0 0 8 12" fill="none" aria-hidden="true"><path d="M1 1l5 5-5 5" stroke="#282f3c" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     b.addEventListener('click', () => { closeSheet(); openCategory(i); });
     b.addEventListener('mouseenter', () => { hoverCat = i; });
@@ -103,7 +104,7 @@ const ANCHOR = {
     b.className = 'hotspot';
     b.dataset.index = i;
     b.setAttribute('aria-label', 'Explore ' + c.name);
-    b.innerHTML = '<span class="dot"></span>';
+    b.innerHTML = '<span class="dot"></span><span class="hs-count" aria-hidden="true"></span>';
     b.addEventListener('click', () => openCategory(i));
     b.addEventListener('mouseenter', () => showHsLabel(i));
     b.addEventListener('mouseleave', hideHsLabel);
@@ -152,8 +153,45 @@ function reportAt(tip, i) { return getReport(tip.tabs[i].report, currentBody); }
 
 function showHsLabel(i) {
   hsIndex = i;
-  el.hsLabel.textContent = CATEGORIES[i].name;
+  const st = catStatus[i];
+  el.hsLabel.innerHTML = `<span>${esc(CATEGORIES[i].name)}</span>` + (st ? `<small class="st-${st.state}"><i></i>${st.flagged ? st.flagged + ' to review' : 'All clear'}</small>` : '');
   el.hsLabel.classList.add('on');
+}
+
+/* ---------------- result status on the body, list and tips ---------------- */
+let catStatus = [];
+function statusText(st) { return st.flagged ? `${st.flagged} of ${st.total} to review` : `All ${st.total} in range`; }
+function applyStatus() {
+  catStatus = categoryStatus(currentBody);
+  $$('.cat').forEach((b, i) => {
+    const st = catStatus[i];
+    const chip = b.querySelector('.cat-chip');
+    chip.className = 'cat-chip st-' + st.state;
+    chip.querySelector('b').textContent = st.flagged ? st.flagged : '✓';
+    b.setAttribute('aria-label', `${CATEGORIES[i].name}, ${statusText(st)}`);
+  });
+  hotspotEls.forEach((h, i) => {
+    const st = catStatus[i];
+    STATES.forEach(x => h.classList.remove('st-' + x));
+    h.classList.add('st-' + st.state);
+    h.querySelector('.hs-count').textContent = st.flagged || '';
+    h.setAttribute('aria-label', `Explore ${CATEGORIES[i].name}, ${statusText(st)}`);
+  });
+  if (hsIndex >= 0) showHsLabel(hsIndex);
+  if (state === 'category') renderTips(activeCat);
+}
+const STATES = ['normal', 'borderline', 'low', 'high', 'critical'];
+const SEV = { normal: 0, borderline: 1, low: 2, high: 2, critical: 3 };
+function tipStatus(tip) {
+  let w = 'normal', n = 0;
+  tip.tabs.forEach(t => {
+    if (/:about$|^legend$|^all$/.test(t.report)) return;
+    getReport(t.report, currentBody).sections.forEach(s => {
+      if (s.type !== 'biomarkers') return;
+      s.rows.forEach(r => { if (r.state !== 'normal') n++; if (SEV[r.state] > SEV[w]) w = r.state; });
+    });
+  });
+  return { state: w, count: n };
 }
 function hideHsLabel() {
   hsIndex = -1;
@@ -176,6 +214,7 @@ function showBody() {
   el.bottombar.classList.remove('on');
   hideStory();
   document.body.classList.add('body-state');
+  document.body.classList.add('tools-on');
   hotOn(true);
   setOrgan(-1);
   applyView();
@@ -196,6 +235,7 @@ function openCategory(i, tipIndex = 0) {
   activeCat = i;
   activeTip = Math.min(tipIndex, CATEGORIES[i].tips.length - 1);
   setState('category');
+  document.body.classList.add('tools-on');
   el.hero.style.opacity = '0';
   el.hero.style.pointerEvents = 'none';
   el.hero.inert = true;
@@ -223,8 +263,11 @@ function renderTips(i) {
     const b = document.createElement('button');
     b.className = 'tip';
     b.dataset.tip = k;
-    b.setAttribute('aria-label', 'Open ' + t.label + ' report');
-    b.innerHTML = `<span class="ring"></span><span class="txt">${t.label}</span>`;
+    const st = tipStatus(t);
+    const n = st.count;
+    b.classList.add('st-' + st.state);
+    b.setAttribute('aria-label', `Open ${t.label} report, ${n ? n + ' to review' : 'all in range'}`);
+    b.innerHTML = `<span class="ring"></span><span class="txt">${t.label}<em class="tip-chip">${n ? n + ' to review' : 'All clear'}</em></span>`;
     b.addEventListener('click', () => openStory(i, k));
     el.tips.appendChild(b);
   });
@@ -238,6 +281,39 @@ function measureTips() {
 /* ---------------- report rendering ---------------- */
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+function fmtNum(v, dp) { return typeof v === 'number' ? v.toFixed(dp) : String(v); }
+
+function sparkSVG(r, size = '') {
+  if (!r.hist) return '';
+  const W = size ? 220 : 56, H = size ? 54 : 22, pad = size ? 7 : 3;
+  const vs = r.hist.map(h => h.value);
+  const lo = Math.min(...vs), hi = Math.max(...vs), span = (hi - lo) || 1;
+  const pts = vs.map((v, i) => [pad + i * (W - 2 * pad) / (vs.length - 1), H - pad - (v - lo) / span * (H - 2 * pad)]);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const last = pts[pts.length - 1];
+  return `<svg class="spark ${size}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" pathLength="1"/>${pts.slice(0, -1).map(p => `<circle class="o" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${size ? 3 : 1.6}"/>`).join('')}<circle class="now st-${r.state}" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="${size ? 4.5 : 2.6}"/></svg>`;
+}
+
+function bioRow(r, s) {
+  if (s.simple || !r.key) {
+    return `<div class="bio-row"><div><div class="bio-name">${esc(r.name)}</div><div class="bio-desc">${esc(r.what || r.desc || '')}</div></div><div class="bio-tag ${r.state}" title="${esc(r.label || '')}"><span>${esc(r.value)}</span><span class="sr-only"> (${esc(r.label || '')})</span></div></div>`;
+  }
+  const prefix = r.state === 'normal' ? 'In range' : r.label;
+  const sub = s.linked && r.panel ? r.panel : `Range ${r.range}`;
+  const bar = r.bar ? `<div class="bio-bar" aria-hidden="true"><i class="band" style="left:${(r.bar.lo * 100).toFixed(1)}%;width:${((r.bar.hi - r.bar.lo) * 100).toFixed(1)}%"></i><i class="mark st-${r.state}" style="--v:${(r.bar.v * 100).toFixed(1)}%"></i></div>` : '';
+  const isNum = r.num != null;
+  const more = [r.what, r.meaning].filter(Boolean).map(t => `<p>${esc(t)}</p>`).join('') +
+    (r.hist ? `<p class="bio-hist">${r.hist.map(h => `<span><i>${esc(h.date)}</i> ${esc(fmtNum(h.value, r.dp))}</span>`).join('')}</p>` : '') +
+    (s.linked && r.go ? `<button class="r-link" data-go="${r.go.cat},${r.go.tip},${r.go.tab}" data-key="${r.key}">Open ${esc(r.panel)}</button>` : '');
+  return `<div class="bio-row rich st-${r.state}" data-key="${r.key}">
+    <button class="bio-main" aria-expanded="false">
+      <span class="bio-l"><span class="bio-name">${esc(r.name)}</span><span class="bio-desc">${esc(prefix)} · ${esc(sub)}${r.unit && isNum ? '' : ''}</span>${bar}</span>
+      <span class="bio-r">${r.hist ? `<span class="bio-trend t-${r.trend}">${sparkSVG(r)}<small>${esc(r.delta)}</small></span>` : ''}<span class="bio-tag ${r.state}" title="${esc(r.label)}"><span class="num"${isNum ? ` data-to="${r.num}" data-dp="${r.dp}"` : ''}>${esc(r.value)}</span>${r.unit ? `<small>${esc(r.unit)}</small>` : ''}<span class="sr-only"> (${esc(r.label)})</span></span></span>
+    </button>
+    <div class="bio-more"><div>${more}</div></div>
+  </div>`;
+}
+
 function sectionHTML(s) {
   if (s.type === 'text') {
     return `<section class="r-sec">${s.heading ? `<h2>${esc(s.heading)}</h2>` : ''}${s.paras.map(p => `<p>${esc(p)}</p>`).join('')}</section>`;
@@ -248,8 +324,27 @@ function sectionHTML(s) {
     return `<section class="r-sec r-video-wrap"><div class="r-video"><video src="${src}" muted loop playsinline preload="metadata" aria-hidden="true"></video></div></section>`;
   }
   if (s.type === 'biomarkers') {
-    const rows = s.rows.map(r => `<div class="bio-row"><div><div class="bio-name">${esc(r.name)}</div><div class="bio-desc">${esc(r.desc)}</div></div><div class="bio-tag ${r.state}" title="${esc(r.label || '')}"><span>${esc(r.value)}</span>${r.label ? `<span class="sr-only"> (${esc(r.label)})</span>` : ''}</div></div>`).join('');
-    return `<section class="r-sec"><h2>${esc(s.heading)}</h2><div class="bio-card">${rows}</div></section>`;
+    const go = s.go ? ` <button class="r-link" data-go="${s.go.cat},${s.go.tip},${s.go.tab}">Open panel</button>` : '';
+    return `<section class="r-sec"><h2>${esc(s.heading)}${go}</h2><div class="bio-card${s.compact ? ' compact' : ''}">${s.rows.map(r => bioRow(r, s)).join('')}</div></section>`;
+  }
+  if (s.type === 'meter') {
+    const seg = s.states.map(x => `<i class="st-${x}"></i>`).join('');
+    return `<section class="r-sec r-meter"><div class="meter-bar">${seg}</div><p class="meter-cap"><b class="num" data-to="${s.ok}" data-dp="0">${s.ok}</b> of ${s.total} values in range</p></section>`;
+  }
+  if (s.type === 'trends') {
+    const cards = s.rows.map(r => `<div class="trend-card st-${r.state}"><div class="trend-head"><b>${esc(r.name)}</b><span>${esc(r.delta)}</span></div>${sparkSVG(r, 'big')}<div class="trend-dates">${r.hist.map(h => `<span><i>${esc(h.date)}</i>${esc(fmtNum(h.value, r.dp))}</span>`).join('')}</div></div>`).join('');
+    return `<section class="r-sec"><h2>${esc(s.heading)}</h2><div class="trend-grid">${cards}</div></section>`;
+  }
+  if (s.type === 'score') {
+    const C = 2 * Math.PI * 70;
+    const tone = s.score >= 90 ? 'normal' : s.score >= 80 ? 'borderline' : 'high';
+    return `<section class="r-sec r-score"><div class="score-ring st-${tone}"><svg viewBox="0 0 160 160" aria-hidden="true"><circle class="trk" cx="80" cy="80" r="70"/><circle class="arc" cx="80" cy="80" r="70" style="stroke-dasharray:${C.toFixed(1)};--off:${(C * (1 - s.score / 100)).toFixed(1)};--full:${C.toFixed(1)}"/></svg><div class="score-num"><b class="num" data-to="${s.score}" data-dp="0">${s.score}</b><span>${esc(s.word)}</span></div></div>
+      <div class="score-counts"><span class="st-normal"><i></i><b>${s.counts.normal}</b> in range</span><span class="st-borderline"><i></i><b>${s.counts.borderline}</b> borderline</span><span class="st-high"><i></i><b>${s.counts.out}</b> out of range</span>${s.counts.critical ? `<span class="st-critical"><i></i><b>${s.counts.critical}</b> critical</span>` : ''}</div>
+      <button class="r-btn" data-print>Print or save as PDF</button></section>`;
+  }
+  if (s.type === 'systems') {
+    const items = s.items.map(x => `<button class="sys st-${x.state}" ${x.go ? `data-go="${x.go.cat},${x.go.tip},${x.go.tab}"` : ''}><i></i><b>${esc(x.name)}</b><span>${x.flagged ? x.flagged + ' to review' : 'All clear'}</span></button>`).join('');
+    return `<section class="r-sec"><h2>${esc(s.heading)}</h2><div class="sys-grid">${items}</div></section>`;
   }
   if (s.type === 'list') {
     return `<section class="r-sec"><h2>${esc(s.heading)}</h2><ul class="r-list">${s.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></section>`;
@@ -266,9 +361,26 @@ function updateProgress() {
   el.progress.style.height = (p * 100).toFixed(2) + '%';
 }
 
+let rowObserver = null;
+function countUp(n) {
+  const to = parseFloat(n.dataset.to), dp = +n.dataset.dp || 0;
+  if (Number.isNaN(to) || n._counted) return;
+  n._counted = true;
+  if (reduceMotion) { n.textContent = to.toFixed(dp); return; }
+  const o = { v: 0 };
+  gsap.to(o, { v: to, duration: 1.1, ease: 'power2.out', onUpdate: () => { n.textContent = o.v.toFixed(dp); }, onComplete: () => { n.textContent = to.toFixed(dp); } });
+}
+function showIn(node) {
+  if (node.classList.contains('in')) return;
+  node.classList.add('in');
+  node.querySelectorAll('.num[data-to]').forEach(countUp);
+}
 function revealReportBlocks() {
-  const blocks = [...el.reportScroll.children];
-  if (reduceMotion) return;
+  const root = el.reportScroll;
+  const blocks = [...root.children];
+  const parts = [...root.querySelectorAll('.bio-row.rich, .r-meter, .r-score, .trend-card, .sys')];
+  if (rowObserver) rowObserver.disconnect();
+  if (reduceMotion || typeof IntersectionObserver === 'undefined') { parts.forEach(showIn); return; }
   blocks.forEach((b, i) => {
     if (i < 3) {
       gsap.fromTo(b, { autoAlpha: 0, y: 28, filter: 'blur(6px)' }, {
@@ -276,8 +388,18 @@ function revealReportBlocks() {
       });
     }
   });
-  const rows = el.reportScroll.querySelectorAll('.bio-row');
-  if (rows.length) gsap.fromTo(rows, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05, ease: 'power2.out', delay: 0.45 });
+  let batch = 0, timer = 0;
+  rowObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      rowObserver.unobserve(e.target);
+      const t = e.target;
+      const d = Math.min(batch++, 8) * (isMobile() ? 0.035 : 0.055);
+      gsap.fromTo(t, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power2.out', delay: d, onStart: () => showIn(t) });
+    });
+    clearTimeout(timer); timer = setTimeout(() => { batch = 0; }, 120);
+  }, { root, rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+  parts.forEach(p => { gsap.set(p, { autoAlpha: 0 }); rowObserver.observe(p); });
 }
 
 function stopReportVideos() {
@@ -296,8 +418,7 @@ function renderReport(report, animate = true, label = '') {
   if (v) { v.play().catch(() => {}); v.addEventListener('mouseenter', () => v.play().catch(() => {})); }
 
   updateProgress();
-  if (!animate || reduceMotion) return;
-  gsap.fromTo(el.reportScroll, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power2.out' });
+  if (animate && !reduceMotion) gsap.fromTo(el.reportScroll, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.55, ease: 'power2.out' });
   revealReportBlocks();
 }
 
@@ -401,6 +522,121 @@ function goBack() {
   else if (state === 'category') showBody();
 }
 
+/* ---------------- jump to a panel, expand a value ---------------- */
+function goTo(go, key) {
+  if (!go) return;
+  const { cat, tip, tab } = go;
+  closeSearch();
+  if (!(state === 'story' && activeCat === cat && activeTip === tip)) openStory(cat, tip);
+  if (tab !== activeTab) {
+    activeTab = tab;
+    renderTabs(CATEGORIES[cat].tips[tip]);
+    rerenderStory();
+  }
+  if (key) setTimeout(() => focusRow(key), reduceMotion ? 0 : 420);
+}
+function focusRow(key) {
+  const r = el.reportScroll.querySelector(`.bio-row[data-key="${key}"]`);
+  if (!r) return;
+  showIn(r); gsap.set(r, { autoAlpha: 1, y: 0 });
+  toggleRow(r, true);
+  const top = r.offsetTop - el.reportScroll.clientHeight * 0.3;
+  el.reportScroll.style.scrollBehavior = reduceMotion ? 'auto' : 'smooth';
+  el.reportScroll.scrollTop = Math.max(0, top);
+  r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash');
+  r.querySelector('.bio-main').focus({ preventScroll: true });
+}
+function toggleRow(r, open) {
+  const b = r.querySelector('.bio-main');
+  const on = open ?? b.getAttribute('aria-expanded') !== 'true';
+  b.setAttribute('aria-expanded', String(on));
+  r.classList.toggle('open', on);
+}
+el.reportScroll.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if (go) { const [cat, tip, tab] = go.dataset.go.split(',').map(Number); goTo({ cat, tip, tab }, go.dataset.key); return; }
+  if (e.target.closest('[data-print]')) { printReport(); return; }
+  const main = e.target.closest('.bio-main');
+  if (main) toggleRow(main.parentElement);
+});
+
+/* ---------------- search ---------------- */
+const sx = { el: $('#search'), input: $('#searchInput'), list: $('#searchList'), out: $('#searchOut'), items: [], sel: 0, last: null };
+function openSearch() {
+  if (!sx.el || state === 'hero') return;
+  sx.last = document.activeElement;
+  sx.el.hidden = false;
+  requestAnimationFrame(() => sx.el.classList.add('on'));
+  sx.input.value = '';
+  renderSearch();
+  sx.input.focus();
+  if (!reduceMotion) gsap.fromTo('.search-box', { y: -16, autoAlpha: 0, scale: 0.98 }, { y: 0, autoAlpha: 1, scale: 1, duration: 0.4, ease: 'power3.out' });
+}
+function closeSearch() {
+  if (!sx.el || sx.el.hidden) return;
+  sx.el.classList.remove('on');
+  sx.el.hidden = true;
+  if (sx.last && sx.last.focus) sx.last.focus({ preventScroll: true });
+}
+function renderSearch() {
+  const q = sx.input.value.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  let items = searchIndex(currentBody);
+  if (sx.out.checked) items = items.filter(i => i.state !== 'normal');
+  if (words.length) items = items.filter(i => words.every(w => i.words.includes(w)));
+  items.sort((a, b) => (words.length ? (+!a.name.toLowerCase().startsWith(words[0]) - +!b.name.toLowerCase().startsWith(words[0])) : 0) || (SEV[b.state] - SEV[a.state]) || a.order - b.order);
+  sx.items = items.slice(0, 60);
+  sx.sel = 0;
+  const n = items.length;
+  sx.list.innerHTML = sx.items.length ? sx.items.map((i, k) => `<button class="s-item st-${i.state}${k === 0 ? ' sel' : ''}" role="option" id="sopt${k}" aria-selected="${k === 0}" data-k="${k}"><i></i><span class="s-name">${esc(i.name)}<small>${esc(i.panel)}</small></span><span class="s-val">${esc(i.value)} <small>${esc(i.unit)}</small></span><em>${i.state === 'normal' ? 'In range' : FLAG_LABEL[i.state]}</em></button>`).join('')
+    : `<p class="s-empty">No test matches “${esc(sx.input.value)}”. Try a shorter word, like “sugar” or “iron”.</p>`;
+  $('#searchCount').textContent = `${n} ${n === 1 ? 'result' : 'results'}`;
+  sx.input.setAttribute('aria-activedescendant', sx.items.length ? 'sopt0' : '');
+}
+function moveSel(d) {
+  if (!sx.items.length) return;
+  const opts = $$('.s-item', sx.list);
+  opts[sx.sel].classList.remove('sel'); opts[sx.sel].setAttribute('aria-selected', 'false');
+  sx.sel = (sx.sel + d + opts.length) % opts.length;
+  opts[sx.sel].classList.add('sel'); opts[sx.sel].setAttribute('aria-selected', 'true');
+  opts[sx.sel].scrollIntoView({ block: 'nearest' });
+  sx.input.setAttribute('aria-activedescendant', 'sopt' + sx.sel);
+}
+function pickSearch(k) { const i = sx.items[k]; if (i) goTo(i.go, i.key); }
+if (sx.el) {
+  sx.input.addEventListener('input', renderSearch);
+  sx.out.addEventListener('change', renderSearch);
+  sx.input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); moveSel(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moveSel(-1); }
+    else if (e.key === 'Enter') { e.preventDefault(); pickSearch(sx.sel); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSearch(); }
+  });
+  sx.list.addEventListener('click', e => { const b = e.target.closest('.s-item'); if (b) pickSearch(+b.dataset.k); });
+  sx.el.addEventListener('click', e => { if (e.target === sx.el) closeSearch(); });
+  $('#searchClose').addEventListener('click', closeSearch);
+  $('#searchBtn').addEventListener('click', openSearch);
+  $('#printBtn').addEventListener('click', () => printReport());
+}
+
+/* ---------------- printable report ---------------- */
+function printReport() {
+  const d = printData(currentBody);
+  const p = d.patient;
+  const logo = d.brand.logos.dark ? `<img src="${d.brand.logos.dark}" alt="${esc(d.brand.name)}">` : `<b class="pv-word">${esc(d.brand.name)}</b>`;
+  const rowsHTML = rs => rs.map(r => `<tr class="st-${r.state}"><td>${esc(r.name)}</td><td class="v">${esc(r.value)}</td><td>${esc(r.unit)}</td><td>${esc(r.range)}</td><td class="f">${r.state === 'normal' ? '' : esc(r.label)}</td><td class="h">${r.hist ? r.hist.slice(0, 2).map(h => esc(fmtNum(h.value, r.dp))).join(' · ') : ''}</td></tr>`).join('');
+  const html = `<header class="pv-head">${logo}<div><b>Laboratory Report</b><span>${esc(d.brand.tagline)}</span></div></header>
+    <table class="pv-pt"><tr><td>Patient</td><td><b>${esc(p.name)}</b>, ${esc(p.age)}, ${esc(p.sex)}</td><td>Report ID</td><td>${esc(p.id)}</td></tr>
+    <tr><td>Collected</td><td>${esc(p.collected)}</td><td>Referred by</td><td>${esc(p.doctor)}</td></tr>
+    <tr><td>Health score</td><td>${d.score} / 100</td><td>Earlier reports</td><td>${esc(d.visits.slice(0, 2).join(', '))}</td></tr></table>
+    ${d.panels.map(pn => `<section><h2>${esc(pn.name)} <small>${esc(pn.test)}</small></h2><table class="pv-t"><thead><tr><th>Test</th><th>Result</th><th>Unit</th><th>Reference range</th><th>Flag</th><th>Earlier</th></tr></thead><tbody>${rowsHTML(pn.rows)}</tbody></table></section>`).join('')}
+    <footer class="pv-foot">${esc(d.brand.footer)} · These results are for information only. Please discuss them with your doctor.</footer>`;
+  let pv = $('#printView');
+  if (!pv) { pv = document.createElement('div'); pv.id = 'printView'; pv.className = 'print-view'; document.body.appendChild(pv); }
+  pv.innerHTML = html;
+  try { window.print(); } catch (e) { /* printing not available */ }
+}
+
 /* ---------------- sound ---------------- */
 function toggleSound() {
   const on = el.sound.getAttribute('aria-pressed') !== 'true';
@@ -450,6 +686,8 @@ document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
   const t = e.target;
   if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if (sx.el && !sx.el.hidden) { if (e.key === 'Escape') closeSearch(); return; }
+  if (e.key === '/' && state !== 'hero') { e.preventDefault(); openSearch(); return; }
   if (e.key === 'Escape') {
     if (el.cats.classList.contains('open')) { closeSheet(); return; }
     goBack();
@@ -637,7 +875,9 @@ let switchToken = 0;
 async function switchBody(which) {
   const token = ++switchToken;
   currentBody = which;
+  applyStatus();
   if (state === 'story') rerenderStory();
+  if (sx.el && !sx.el.hidden) renderSearch();
   if (noGL) return;
   try { await bodiesReady; } catch (e) { /* fall through and try a direct load */ }
   if (!bodyMeshes[which]) {
@@ -781,8 +1021,42 @@ function revealUI() {
   setTimeout(() => { if (el.pre && el.pre.parentNode) el.pre.remove(); }, 2400);
 }
 
+function applyBrand() {
+  const b = BRAND;
+  document.title = `${b.name} | ${b.tagline}`;
+  const word = (img, cls) => {
+    const s = document.createElement('span');
+    s.className = img.className + ' wordmark ' + cls;
+    s.id = img.id || '';
+    s.textContent = cls === 'mark' ? b.short.charAt(0) : b.name;
+    s.setAttribute('role', 'img');
+    s.setAttribute('aria-label', b.name);
+    img.replaceWith(s);
+    return s;
+  };
+  const set = (sel, src, cls) => {
+    const img = $(sel);
+    if (!img) return;
+    if (src) { img.src = src; img.alt = b.name; } else word(img, cls);
+  };
+  set('.hero-logo', b.logos.light, 'light');
+  set('#topLogo', b.logos.dark, 'dark');
+  set('#topMark', b.logos.mark, 'mark');
+  const fav = $('link[rel="icon"]');
+  if (fav && b.logos.favicon) fav.href = b.logos.favicon;
+  const pl = $('.pl-logo');
+  if (pl && b.logos.mark) pl.src = b.logos.mark;
+  else if (pl && !b.logos.mark) pl.style.visibility = 'hidden';
+  const cr = $('.credit');
+  if (cr) cr.textContent = b.footer;
+  if (b.colors) Object.entries(b.colors).forEach(([k, v]) => document.documentElement.style.setProperty('--' + k, v));
+  el.topLogo = $('#topLogo');
+}
+
 async function boot() {
   el.story.inert = true;
+  applyBrand();
+  applyStatus();
   try {
     if (!webglAvailable()) throw new Error('WebGL unavailable');
     initScene();

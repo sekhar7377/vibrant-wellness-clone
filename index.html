@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Interactive blood test report: tap any part of the body to see your results, what they mean and suggestions to discuss with your doctor.">
 <meta name="theme-color" content="#dfe9ff">
-<title>Lumenra Diagnostics | Interactive Health Report</title>
+<title>%BRAND_NAME% | Interactive Health Report</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="./src/style.css">
 </head>
@@ -27,7 +27,7 @@
 
   <section class="hero" id="hero" aria-label="Personalized Wellness">
     <div class="hero-copy">
-      <img class="hero-logo" src="assets/logoWhite.svg" alt="Lumenra Diagnostics">
+      <img class="hero-logo" src="assets/logoWhite.svg" alt="%BRAND_NAME%">
       <h1 class="hero-title">
         <span class="line"><span class="word" data-word="Personalized"></span><span class="ghost" aria-hidden="true">Personalized</span></span>
         <span class="line"><span class="word" data-word="Wellness"></span><span class="ghost" aria-hidden="true">Wellness</span></span>
@@ -59,8 +59,8 @@
         <button data-body="male" aria-pressed="false">male <img src="assets/male.svg" alt=""></button>
       </div>
     </div>
-    <img class="top-logo" id="topLogo" src="assets/logoDark.svg" alt="Lumenra Diagnostics">
-    <img class="top-mark mobile-only" id="topMark" src="assets/logoMark.svg" alt="Lumenra Diagnostics">
+    <img class="top-logo" id="topLogo" src="assets/logoDark.svg" alt="%BRAND_NAME%">
+    <img class="top-mark mobile-only" id="topMark" src="assets/logoMark.svg" alt="%BRAND_NAME%">
   </header>
 
   <aside class="cats" id="cats" aria-label="Explore categories">
@@ -100,6 +100,32 @@
       <span class="lens-orb a"></span><span class="lens-orb b"></span><span class="lens-orb c"></span>
     </div>
   </section>
+
+  <div class="tools" id="tools">
+    <button class="tool" id="searchBtn" aria-label="Search your results" title="Search your results (press /)">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75" stroke="currentColor" stroke-width="1.6"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Search</span>
+    </button>
+    <button class="tool" id="printBtn" aria-label="Print or save the full report" title="Print or save as PDF">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5.5 7V2.75h9V7M5.5 14.5H3.25V7.75h13.5v6.75H14.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5.5 11.5h9v5.75h-9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <span>Report</span>
+    </button>
+  </div>
+
+  <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search your results" hidden>
+    <div class="search-box">
+      <div class="search-top">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75" stroke="currentColor" stroke-width="1.6"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="search" placeholder="Search any test, like HbA1c or vitamin D" autocomplete="off" spellcheck="false" aria-controls="searchList" aria-label="Search tests">
+        <button class="search-close" id="searchClose" aria-label="Close search">Esc</button>
+      </div>
+      <div class="search-bar">
+        <label class="search-filter"><input type="checkbox" id="searchOut"><span class="sw" aria-hidden="true"></span>Out of range only</label>
+        <span class="search-count" id="searchCount" aria-live="polite"></span>
+      </div>
+      <div class="search-list" id="searchList" role="listbox" aria-label="Matching tests"></div>
+    </div>
+  </div>
 
   <button class="sound" id="sound" aria-pressed="false">
     <span class="wave" id="soundWave" aria-hidden="true"></span>

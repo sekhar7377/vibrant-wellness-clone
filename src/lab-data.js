@@ -178,31 +178,31 @@ export const PANELS = {
     about: ['A Complete Blood Count looks at the three kinds of cells in your blood. This part covers red cells, which carry oxygen from your lungs to every organ.', 'It is one of the most common tests and needs no fasting.'],
     tips: { low: ['Include iron-rich foods such as leafy greens, lentils, beans, jaggery, eggs, fish or meat.', 'Pair iron-rich meals with vitamin C foods such as citrus, amla or tomatoes, which help iron absorb.', 'Avoid tea or coffee within an hour of meals, as they reduce iron absorption.', 'Ask your doctor whether iron, B12 or folate levels should be checked before taking any supplement.'],
       high: ['Drink enough water through the day.', 'If you smoke, ask your doctor about support to stop.'] } },
-  wbc: { name: 'White Blood Cells', test: 'Complete Blood Count (CBC)', params: ['WBC', 'NEU', 'LYM', 'MON', 'EOS', 'BAS', 'ANC', 'ALC'],
+  wbc: { name: 'White Blood Cells', test: 'Complete Blood Count (CBC)', params: ['WBC', 'NEU', 'LYM', 'MON', 'EOS', 'BAS', 'ANC', 'ALC', 'AMC', 'AEC', 'ABC'],
     about: ['White cells are your immune system’s defenders. The count and the mix of types show how your body is responding to infection, inflammation or allergy.', 'Small changes are common during or after a cold, flu or other infection.'],
     tips: { low: ['Wash hands often and avoid close contact with people who are unwell.', 'Tell your doctor about any fever, as a low count can make infections more likely.'],
       high: ['Note any fever, cough, pain or other symptoms and share them with your doctor.', 'Rest, drink fluids and allow time to recover if you have been unwell.', 'A repeat test after recovery is often suggested to see if values settle.'] } },
-  plt: { name: 'Platelets', test: 'Complete Blood Count (CBC)', params: ['PLT', 'MPV'],
+  plt: { name: 'Platelets', test: 'Complete Blood Count (CBC)', params: ['PLT', 'MPV', 'PDW', 'PCT'],
     about: ['Platelets help your blood clot when you are injured. Too few can cause easy bruising, and too many can be a sign of inflammation.'],
     tips: { low: ['Avoid painkillers such as aspirin or ibuprofen unless your doctor advises them.', 'Watch for unusual bruising or bleeding and tell your doctor.'],
       high: ['Drink enough water and stay active.', 'Your doctor may suggest a repeat test to see if the count settles.'] } },
-  lipid: { name: 'Lipid Profile', test: 'Lipid profile', params: ['CHOL', 'TG', 'HDL', 'LDL', 'VLDL'],
+  lipid: { name: 'Lipid Profile', test: 'Lipid profile', params: ['CHOL', 'TG', 'HDL', 'LDL', 'VLDL', 'NONHDL', 'CHOLHDL', 'LDLHDL'],
     about: ['The lipid profile measures the fats in your blood that affect heart and blood vessel health.', 'It is usually done after 10 to 12 hours of fasting.'],
     tips: { low: ['Aim for 150 minutes of brisk activity a week, which helps raise HDL.', 'If you smoke, stopping raises HDL and protects your heart.'],
       high: ['Cut down on fried food, bakery items and sugary drinks.', 'Choose whole grains, pulses, nuts, seeds, fruit and vegetables.', 'Aim for 30 minutes of brisk walking or other activity on most days.', 'Limit alcohol, which raises triglycerides.', 'Ask your doctor how these results fit with your overall heart risk.'] } },
-  lft: { name: 'Liver Function', test: 'Liver function test (LFT)', params: ['TBIL', 'DBIL', 'AST', 'ALT', 'ALP', 'ALB', 'TP'],
+  lft: { name: 'Liver Function', test: 'Liver function test (LFT)', params: ['TBIL', 'DBIL', 'IBIL', 'AST', 'ALT', 'ALP', 'GGT', 'TP', 'ALB', 'GLOB', 'AGR'],
     about: ['Liver function tests measure enzymes and proteins that show how well your liver is working.', 'Small rises in liver enzymes are common and often improve with lifestyle changes.'],
     tips: { low: ['Eat regular balanced meals with enough protein from pulses, dairy, eggs, fish or meat.'],
       high: ['Avoid or limit alcohol.', 'Reduce sugary drinks, sweets and fried food, which add fat to the liver.', 'Gradual weight loss of 5 to 10% can bring liver enzymes down if you are above a healthy weight.', 'Tell your doctor about all medicines and supplements you take.'] } },
-  kft: { name: 'Kidney Function', test: 'Kidney function test (KFT)', params: ['CREA', 'UREA', 'URIC'],
+  kft: { name: 'Kidney Function', test: 'Kidney function test (KFT)', params: ['CREA', 'EGFR', 'UREA', 'BUN', 'BUNCR', 'URIC'],
     about: ['Kidney function tests measure waste products and salts that your kidneys keep in balance.'],
     tips: { low: ['Drink fluids steadily through the day, especially in hot weather.'],
       high: ['Drink enough water unless your doctor has asked you to limit fluids.', 'For high uric acid, limit red meat, organ meat, seafood and alcohol, especially beer.', 'Avoid regular use of painkillers such as ibuprofen without advice.'] } },
-  thyroid: { name: 'Thyroid Profile', test: 'Thyroid profile (T3, T4, TSH)', params: ['TSH', 'FT4', 'T3'],
+  thyroid: { name: 'Thyroid Profile', test: 'Thyroid profile with anti-TPO', params: ['TSH', 'FT4', 'FT3', 'T3', 'ATPO'],
     about: ['The thyroid in your neck sets the pace of your metabolism. TSH is the most sensitive sign of how it is working.', 'Thyroid results are often repeated after 6 to 8 weeks before any decision.'],
     tips: { low: ['Note symptoms such as a racing heart, weight loss or feeling hot, and share them with your doctor.'],
       high: ['Note symptoms such as tiredness, feeling cold, dry skin or weight gain, and share them with your doctor.', 'Your doctor may suggest repeating the test, as TSH can vary.', 'Use iodised salt in cooking unless advised otherwise.'] } },
-  sugar: { name: 'Blood Sugar', test: 'Diabetes screening (FBS, HbA1c)', params: ['FBS', 'HBA1C'],
+  sugar: { name: 'Diabetes Profile', test: 'Diabetes profile (FBS, PPBS, HbA1c, insulin)', params: ['FBS', 'PPBS', 'HBA1C', 'EAG', 'INS', 'HOMA'],
     about: ['These tests show how your body handles sugar. HbA1c reflects your average over the last 2 to 3 months.'],
     tips: { low: ['Keep regular meal times and carry a small snack if you feel shaky.'],
       high: ['Cut down on sugary drinks, sweets and refined flour such as white bread and maida.', 'Fill half your plate with vegetables and add pulses or other protein to each meal.', 'Walk for 10 to 15 minutes after meals.', 'Prediabetes can often be reversed with these changes; ask your doctor about a follow-up test.'] } },
@@ -210,15 +210,15 @@ export const PANELS = {
     about: ['Electrolytes are salts that keep fluid balance, nerves and muscles working. Vomiting, diarrhoea, heavy sweating and some medicines can shift them.'],
     tips: { low: ['Drink fluids with some salt, such as oral rehydration solution, after vomiting, diarrhoea or heavy sweating.', 'Tell your doctor about any water tablets or other regular medicines.'],
       high: ['Drink enough water through the day.', 'Tell your doctor about any regular medicines, as some can raise potassium.'] } },
-  b12: { name: 'Vitamin B12', test: 'Vitamin B12', params: ['B12'],
+  b12: { name: 'Vitamin B12 & Folate', test: 'Vitamin B12 and folate', params: ['B12', 'FOLATE'],
     about: ['Vitamin B12 keeps nerves healthy and helps make red cells. Low levels build up slowly, so symptoms can take months to appear.'],
     tips: { low: ['Include dairy, curd, paneer, eggs, fish or meat if your diet allows.', 'If you eat a vegetarian or vegan diet, ask your doctor whether fortified foods or a supplement suit you.'],
       high: ['Tell your doctor about any supplements or injections you take.'] } },
-  vitd: { name: 'Vitamin D', test: 'Vitamin D (25-hydroxy)', params: ['VITD'],
+  vitd: { name: 'Vitamin D & Minerals', test: 'Vitamin D, calcium, phosphorus, magnesium', params: ['VITD', 'CA', 'PHOS', 'MG'],
     about: ['Vitamin D is made in your skin with sunlight and helps keep bones and muscles strong. Low levels are very common in India despite plenty of sun.'],
     tips: { low: ['Spend 15 to 20 minutes in morning sunlight on your arms and face on most days.', 'Include eggs, fish and fortified milk where your diet allows.', 'Ask your doctor whether you need a supplement and how much, before starting one.', 'Your doctor may suggest a repeat test after about 3 months.'],
       high: ['Tell your doctor about any vitamin D supplements you take, as very high levels usually come from them.'] } },
-  iron: { name: 'Iron Studies', test: 'Iron studies (Fe, Ferritin, TIBC)', params: ['FE', 'FERR', 'TIBC', 'TSAT'],
+  iron: { name: 'Iron Studies', test: 'Iron studies with ferritin', params: ['FE', 'TIBC', 'UIBC', 'TSAT', 'FERR'],
     about: ['Iron is absorbed from food through the gut and stored in the body as ferritin. These tests show both how much iron is moving in the blood and how much is stored.', 'They are read together with the red cell results in your blood count.'],
     tips: { low: ['Include iron-rich foods such as leafy greens, lentils, rajma, chana, jaggery, eggs, fish or meat.', 'Pair them with vitamin C foods such as citrus, amla or tomatoes, which help iron absorb.', 'Avoid tea or coffee within an hour of meals.', 'Ask your doctor about the cause and whether you need treatment, rather than starting iron on your own.'],
       high: ['Avoid iron supplements unless your doctor prescribes them.', 'Your doctor may suggest a repeat test or further checks.'] } },
@@ -239,3 +239,176 @@ export const PATIENTS = {
       CHOL: 236, TG: 212, HDL: 36, LDL: 164, VLDL: 42, TBIL: 0.9, DBIL: 0.3, AST: 38, ALT: 58, ALP: 96, ALB: 4.6, TP: 7.5,
       CREA: 1.02, UREA: 30, URIC: 7.6, NA: 141, K: 4.4, CL: 103, TSH: 2.1, FT4: 1.3, T3: 128, FBS: 108, HBA1C: 6.0, B12: 432, VITD: 24, FE: 96, FERR: 168, TIBC: 312, TSAT: 31, CRP: 4.6 } }
 };
+
+/* =====================================================================
+   Full panel additions: more parameters, new panels, history for trends.
+   ===================================================================== */
+Object.assign(PARAMS, {
+  /* CBC extras */
+  PDW: { name: 'PDW', unit: 'fL', dp: 1, range: { all: { low: 9.0, high: 17.0 } },
+    what: 'How much your platelets vary in size.', low: '', high: 'A wide spread of platelet sizes is read together with the platelet count.' },
+  PCT: { name: 'Plateletcrit (PCT)', unit: '%', dp: 2, range: { all: { low: 0.17, high: 0.35 } },
+    what: 'The share of your blood volume made up of platelets.', low: 'Low values usually go with a low platelet count.', high: 'High values usually go with a high platelet count.' },
+  AMC: { name: 'Absolute monocyte count', unit: '×10³/µL', dp: 2, range: { all: { low: 0.2, high: 1.0 } },
+    what: 'The actual number of monocytes.', low: 'A low count is not usually a concern alone.', high: 'A high count can be seen while recovering from infection or with inflammation.' },
+  AEC: { name: 'Absolute eosinophil count', unit: '×10³/µL', dp: 2, range: { all: { low: 0.02, high: 0.5 } },
+    what: 'The actual number of eosinophils.', low: '', high: 'A high count is often linked to allergies, asthma or worm infections.' },
+  ABC: { name: 'Absolute basophil count', unit: '×10³/µL', dp: 2, range: { all: { low: 0.0, high: 0.1 } },
+    what: 'The actual number of basophils.', low: '', high: 'A high count is uncommon and is best reviewed with your doctor.' },
+  /* Lipid extras */
+  NONHDL: { name: 'Non-HDL cholesterol', unit: 'mg/dL', dp: 0, range: { all: { high: 130, borderHigh: 159 } },
+    what: 'All the cholesterol that can build up in arteries, which is total minus HDL.', low: '', high: 'Higher non-HDL cholesterol raises long-term heart risk, even when LDL looks close to normal.' },
+  CHOLHDL: { name: 'Total cholesterol / HDL ratio', unit: 'ratio', dp: 1, range: { all: { high: 4.5, borderHigh: 5.0 } },
+    what: 'How total cholesterol compares with protective HDL. Lower is better.', low: '', high: 'A higher ratio means less protection compared with the cholesterol load.' },
+  LDLHDL: { name: 'LDL / HDL ratio', unit: 'ratio', dp: 1, range: { all: { high: 3.0, borderHigh: 3.5 } },
+    what: 'How LDL compares with HDL. Lower is better.', low: '', high: 'A higher ratio points to more cholesterol going into artery walls than coming out.' },
+  /* Liver extras */
+  IBIL: { name: 'Indirect bilirubin', unit: 'mg/dL', dp: 1, range: { all: { low: 0.1, high: 1.0 } },
+    what: 'Bilirubin that has not yet been processed by the liver.', low: '', high: 'A raised value can come from faster breakdown of red cells or a common harmless condition called Gilbert syndrome.' },
+  GGT: { name: 'GGT', unit: 'U/L', dp: 0, range: { female: { high: 38 }, male: { high: 55 } },
+    what: 'A liver enzyme that is sensitive to alcohol, fatty liver and some medicines.', low: '', high: 'A raised GGT is often linked to alcohol, fatty liver or some medicines.' },
+  GLOB: { name: 'Globulin', unit: 'g/dL', dp: 1, range: { all: { low: 2.0, high: 3.5 } },
+    what: 'Proteins that include antibodies, worked out as total protein minus albumin.', low: 'Low globulin can be seen with low protein intake.', high: 'High globulin can be seen with long-term inflammation or infection.' },
+  AGR: { name: 'A/G ratio', unit: 'ratio', dp: 1, range: { all: { low: 1.1, high: 2.2 } },
+    what: 'How albumin compares with globulin.', low: 'A low ratio is read together with albumin and globulin.', high: 'A high ratio is not usually a concern alone.' },
+  /* Kidney extras */
+  EGFR: { name: 'eGFR', unit: 'mL/min/1.73m²', dp: 0, range: { all: { low: 90, borderLow: 60, critLow: 15 } },
+    what: 'An estimate of how well your kidneys filter, worked out from creatinine, age and sex.',
+    low: 'An eGFR of 60 to 89 is mildly lower than ideal and common with age. Below 60 on repeat tests is worth a kidney review with your doctor.', high: '' },
+  BUN: { name: 'Blood urea nitrogen (BUN)', unit: 'mg/dL', dp: 1, range: { all: { low: 7, high: 20 } },
+    what: 'The nitrogen part of urea, another way of reporting urea.', low: 'Low BUN is usually not a concern.', high: 'High BUN can come from dehydration, a high-protein diet or reduced kidney function.' },
+  BUNCR: { name: 'BUN / creatinine ratio', unit: 'ratio', dp: 1, range: { all: { low: 10, high: 20 } },
+    what: 'How urea compares with creatinine, which helps tell dehydration from kidney causes.', low: '', high: 'A high ratio is often seen with dehydration.' },
+  /* Minerals */
+  CA: { name: 'Calcium', unit: 'mg/dL', dp: 1, range: { all: { low: 8.6, high: 10.2, critLow: 6.5, critHigh: 13 } },
+    what: 'The main mineral in bones, also needed for muscles, nerves and the heart.', low: 'Low calcium is often linked to low vitamin D or low albumin.', high: 'High calcium is uncommon and is best reviewed with your doctor.' },
+  PHOS: { name: 'Phosphorus', unit: 'mg/dL', dp: 1, range: { all: { low: 2.5, high: 4.5 } },
+    what: 'A mineral that works with calcium to build bones.', low: 'Low phosphorus can go with low vitamin D or poor intake.', high: 'High phosphorus can be linked to kidney function.' },
+  MG: { name: 'Magnesium', unit: 'mg/dL', dp: 1, range: { all: { low: 1.7, high: 2.4 } },
+    what: 'A mineral that helps muscles, nerves and the heart rhythm.', low: 'Low magnesium can cause cramps and can follow diarrhoea or some medicines.', high: 'High magnesium is uncommon and usually linked to kidney function or supplements.' },
+  /* Thyroid extras */
+  FT3: { name: 'Free T3', unit: 'pg/mL', dp: 1, range: { all: { low: 2.0, high: 4.4 } },
+    what: 'The free, active form of thyroid hormone.', low: '', high: 'High free T3 can point to an overactive thyroid.' },
+  ATPO: { name: 'Anti-TPO antibodies', unit: 'IU/mL', dp: 0, range: { all: { high: 34 } },
+    what: 'Antibodies against the thyroid. They show whether the immune system is affecting the thyroid.',
+    low: '', high: 'Raised anti-TPO is linked to autoimmune thyroid conditions such as Hashimoto thyroiditis, and makes a future underactive thyroid more likely.' },
+  /* Sugar extras */
+  PPBS: { name: 'Post-meal glucose (PPBS)', unit: 'mg/dL', dp: 0, range: { all: { low: 70, high: 139, borderHigh: 199, critHigh: 400 } },
+    what: 'Your blood sugar 2 hours after a meal.', low: 'Low sugar after a meal can cause shakiness and is worth mentioning to your doctor.',
+    high: 'Values of 140 to 199 are in the prediabetes range; 200 or more is in the diabetes range.' },
+  EAG: { name: 'Estimated average glucose', unit: 'mg/dL', dp: 0, range: { all: { high: 116, borderHigh: 137 } },
+    what: 'Your HbA1c turned into an everyday sugar reading.', low: '', high: 'This moves with HbA1c and shows your average sugar has been above the ideal range.' },
+  INS: { name: 'Fasting insulin', unit: 'µIU/mL', dp: 1, range: { all: { low: 2.6, high: 24.9 } },
+    what: 'The hormone that moves sugar from the blood into cells.', low: '', high: 'High fasting insulin means the body is working harder to keep sugar in range.' },
+  HOMA: { name: 'HOMA-IR', unit: 'index', dp: 1, range: { all: { high: 2.5 } },
+    what: 'A score of insulin resistance worked out from fasting glucose and insulin.', low: '',
+    high: 'A higher score suggests insulin resistance, which often comes before prediabetes and improves with activity and weight loss.' },
+  /* Vitamins and iron extras */
+  FOLATE: { name: 'Folate (Vitamin B9)', unit: 'ng/mL', dp: 1, range: { all: { low: 3.9, high: 26.8 } },
+    what: 'A B vitamin needed to make red cells and DNA.', low: 'Low folate can cause large red cells and tiredness, and matters especially before and during pregnancy.', high: 'High folate is usually from supplements.' },
+  UIBC: { name: 'UIBC', unit: 'µg/dL', dp: 0, range: { all: { low: 110, high: 370 } },
+    what: 'The spare iron-carrying capacity that is not in use.', low: '', high: 'A high UIBC fits with the body being short of iron.' },
+  /* Heart risk markers */
+  HCY: { name: 'Homocysteine', unit: 'µmol/L', dp: 1, range: { all: { high: 15, borderHigh: 30 } },
+    what: 'An amino acid that, when high, can harm blood vessel walls.', low: '', high: 'Raised homocysteine is often linked to low B12 or folate and adds to heart risk.' },
+  LPA: { name: 'Lipoprotein (a)', unit: 'mg/dL', dp: 0, range: { all: { high: 30, borderHigh: 50 } },
+    what: 'A cholesterol particle that is mostly set by your genes.', low: '', high: 'A raised Lp(a) is inherited and adds to heart risk; your doctor weighs it with your other results.' },
+  APOA1: { name: 'Apolipoprotein A1', unit: 'mg/dL', dp: 0, range: { female: { low: 120 }, male: { low: 110 } },
+    what: 'The main protein in protective HDL.', low: 'Low Apo A1 goes with low HDL and less protection for the heart.', high: '' },
+  APOB: { name: 'Apolipoprotein B', unit: 'mg/dL', dp: 0, range: { all: { high: 100, borderHigh: 130 } },
+    what: 'Counts the particles that carry cholesterol into artery walls.', low: '', high: 'A higher Apo B means more cholesterol particles that can build up in arteries.' },
+  /* Urine routine */
+  UCOL: { name: 'Colour', unit: '', qual: true, ok: ['Pale yellow', 'Yellow', 'Straw'], border: ['Dark yellow'], ref: 'Pale yellow',
+    what: 'The colour of the urine sample.', low: '', high: 'Dark urine is most often from not drinking enough water.' },
+  UAPP: { name: 'Appearance', unit: '', qual: true, ok: ['Clear'], border: ['Slightly turbid'], ref: 'Clear',
+    what: 'How clear the urine looks.', low: '', high: 'Cloudy urine can come from infection, crystals or mucus.' },
+  UPH: { name: 'pH', unit: '', dp: 1, range: { all: { low: 4.6, high: 8.0 } },
+    what: 'How acidic or alkaline the urine is.', low: 'Very acidic urine can go with a high-protein diet or dehydration.', high: 'Alkaline urine can go with some infections or a mostly plant-based diet.' },
+  USG: { name: 'Specific gravity', unit: '', dp: 3, range: { all: { low: 1.005, high: 1.030 } },
+    what: 'How concentrated the urine is.', low: 'Dilute urine usually means plenty of fluids.', high: 'Concentrated urine usually means you need more water.' },
+  UPRO: { name: 'Protein', unit: '', qual: true, ok: ['Nil', 'Absent', 'Negative'], border: ['Trace'], ref: 'Nil',
+    what: 'Whether protein is leaking into the urine.', low: '', high: 'Protein in urine can follow fever or exercise, and when it persists it is worth a kidney check.' },
+  UGLU: { name: 'Glucose', unit: '', qual: true, ok: ['Nil', 'Absent', 'Negative'], border: ['Trace'], ref: 'Nil',
+    what: 'Whether sugar is spilling into the urine.', low: '', high: 'Sugar in urine usually means blood sugar has been high.' },
+  UKET: { name: 'Ketones', unit: '', qual: true, ok: ['Nil', 'Absent', 'Negative'], border: ['Trace'], ref: 'Nil',
+    what: 'Made when the body burns fat for fuel.', low: '', high: 'Ketones can follow fasting or vomiting, and with high sugar they need prompt medical advice.' },
+  UPUS: { name: 'Pus cells', unit: '/hpf', dp: 0, range: { all: { low: 0, high: 5 } },
+    what: 'White cells in the urine.', low: '', high: 'More pus cells can point to a urine infection, especially with burning or frequent urination.' },
+  URBC: { name: 'Red blood cells', unit: '/hpf', dp: 0, range: { all: { low: 0, high: 2 } },
+    what: 'Red cells in the urine.', low: '', high: 'Red cells in urine can come from infection, stones or menstruation, and a repeat test is usually suggested.' },
+  UEPI: { name: 'Epithelial cells', unit: '/hpf', dp: 0, range: { all: { low: 0, high: 5 } },
+    what: 'Cells from the lining of the urinary tract.', low: '', high: 'More epithelial cells usually mean the sample was not mid-stream.' },
+  /* Hormones */
+  PRL: { name: 'Prolactin', unit: 'ng/mL', dp: 1, range: { female: { low: 4.8, high: 23.3 }, male: { low: 4.0, high: 15.2 } },
+    what: 'A hormone from the pituitary gland, best known for milk production.', low: '', high: 'Prolactin can rise with stress, some medicines or a thyroid imbalance, and can affect periods or fertility.' },
+  FSH: { name: 'FSH (day 2 to 5)', unit: 'mIU/mL', dp: 1, sex: 'female', range: { female: { low: 3.5, high: 12.5 } },
+    what: 'A pituitary hormone that helps eggs mature each cycle.', low: '', high: 'A higher early-cycle FSH can mean the ovaries need more signal to respond.' },
+  LH: { name: 'LH (day 2 to 5)', unit: 'mIU/mL', dp: 1, sex: 'female', range: { female: { low: 2.4, high: 12.6 } },
+    what: 'A pituitary hormone that triggers ovulation.', low: '', high: 'A high LH, especially compared with FSH, can be seen with PCOS.' },
+  AMH: { name: 'AMH', unit: 'ng/mL', dp: 1, sex: 'female', range: { female: { low: 1.0, high: 4.0 } },
+    what: 'A hormone that reflects how many eggs remain in the ovaries.', low: 'A lower AMH is common with age and is discussed alongside family plans.', high: 'A higher AMH can be seen with PCOS.' },
+  TESTO: { name: 'Total testosterone', unit: 'ng/dL', dp: 0, sex: 'male', range: { male: { low: 264, high: 916 } },
+    what: 'The main male hormone, which supports energy, muscle and mood.', low: 'Low testosterone can cause tiredness and low drive, and is worth discussing with your doctor.', high: '' },
+  PSA: { name: 'Total PSA', unit: 'ng/mL', dp: 2, sex: 'male', range: { male: { high: 4.0 } },
+    what: 'A protein from the prostate, used as a screening test from middle age.', low: '', high: 'PSA can rise for many reasons, including an enlarged prostate or infection; your doctor decides on next steps.' }
+});
+
+Object.assign(PANELS, {
+  heart: { name: 'Heart Risk Markers', test: 'Advanced cardiac risk markers', params: ['APOB', 'APOA1', 'LPA', 'HCY'],
+    about: ['These markers add detail to the lipid profile. Apo B counts the particles that carry cholesterol into arteries, Lp(a) is set by your genes, and homocysteine reflects B12 and folate balance.'],
+    tips: { low: ['Stay active on most days and keep up foods with healthy fats such as nuts and seeds.'],
+      high: ['Follow the heart-healthy habits listed under your lipid profile.', 'If Lp(a) is high, ask your doctor whether close family members should be tested too.', 'For high homocysteine, ask your doctor whether B12 and folate levels explain it.'] } },
+  urine: { name: 'Urine Routine', test: 'Complete urine examination', params: ['UCOL', 'UAPP', 'UPH', 'USG', 'UPRO', 'UGLU', 'UKET', 'UPUS', 'URBC', 'UEPI'],
+    about: ['A routine urine test checks the kidneys and urinary tract, and can pick up infection, sugar or protein early.', 'A clean mid-stream morning sample gives the most reliable result.'],
+    tips: { low: ['Drink water steadily through the day.'],
+      high: ['Drink enough water so your urine stays pale.', 'Tell your doctor about any burning, pain or frequent urination.', 'Your doctor may suggest a repeat mid-stream sample.'] } },
+  hormones: { name: 'Reproductive Hormones', test: 'Hormone profile', params: ['FSH', 'LH', 'AMH', 'TESTO', 'PSA', 'PRL'],
+    about: ['These hormones guide periods, fertility and energy. Women’s hormones change across the cycle, so FSH and LH are read for an early-cycle sample.', 'Prolactin can rise with stress, so a borderline value is often repeated.'],
+    tips: { low: ['Note any changes in your cycle, energy or mood and share them with your doctor.'],
+      high: ['Note any changes in your cycle, energy or mood and share them with your doctor.', 'Tell your doctor about all regular medicines, as some can change hormone levels.', 'Your doctor may suggest repeating the test at a set time of day or cycle.'] } }
+});
+
+Object.assign(PATIENTS.female.values, {
+  PDW: 13.2, PCT: 0.27, AMC: 0.43, AEC: 0.22, ABC: 0.07,
+  NONHDL: 128, CHOLHDL: 3.4, LDLHDL: 2.0,
+  IBIL: 0.4, GGT: 16, GLOB: 2.9, AGR: 1.5,
+  EGFR: 108, BUN: 10.3, BUNCR: 14.3,
+  CA: 9.0, PHOS: 3.4, MG: 1.9,
+  FT3: 2.6, ATPO: 86,
+  PPBS: 112, EAG: 105, INS: 7.8, HOMA: 1.7,
+  FOLATE: 6.8, UIBC: 377,
+  HCY: 9.4, LPA: 18, APOA1: 148, APOB: 84,
+  UCOL: 'Pale yellow', UAPP: 'Clear', UPH: 6.0, USG: 1.015, UPRO: 'Nil', UGLU: 'Nil', UKET: 'Nil', UPUS: 3, URBC: 1, UEPI: 2,
+  PRL: 14.2, FSH: 6.4, LH: 5.1, AMH: 2.6
+});
+Object.assign(PATIENTS.male.values, {
+  PDW: 12.1, PCT: 0.24, AMC: 0.57, AEC: 0.23, ABC: 0.09,
+  NONHDL: 200, CHOLHDL: 6.6, LDLHDL: 4.6,
+  IBIL: 0.6, GGT: 72, GLOB: 2.9, AGR: 1.6,
+  EGFR: 92, BUN: 14.0, BUNCR: 13.7,
+  CA: 9.4, PHOS: 3.6, MG: 2.1,
+  FT3: 3.1, ATPO: 12,
+  PPBS: 162, EAG: 126, INS: 18.6, HOMA: 5.0,
+  FOLATE: 9.2, UIBC: 216,
+  HCY: 16.8, LPA: 42, APOA1: 104, APOB: 128,
+  UCOL: 'Yellow', UAPP: 'Clear', UPH: 5.5, USG: 1.025, UPRO: 'Nil', UGLU: 'Nil', UKET: 'Nil', UPUS: 4, URBC: 1, UEPI: 3,
+  PRL: 9.8, TESTO: 412, PSA: 0.9
+});
+
+/* Earlier reports for trends: two past visits, then today. */
+export const VISITS = ['Dec 2025', 'Jun 2026', 'Dec 2026'];
+const TRENDS = {
+  female: { HGB: [11.8, 11.3], FERR: [18, 12], MCV: [80.9, 79.2], RDW: [14.1, 15.0], VITD: [21, 19], TSH: [3.9, 4.9], ATPO: [61, 74], B12: [310, 290], FE: [58, 47], TSAT: [15, 12] },
+  male: { LDL: [138, 151], TG: [168, 190], HDL: [40, 38], CHOL: [210, 222], NONHDL: [170, 184], HBA1C: [5.6, 5.8], FBS: [96, 102], PPBS: [138, 151], ALT: [41, 49], GGT: [52, 63], URIC: [6.8, 7.2], WBC: [7.8, 8.1], CRP: [1.8, 2.1], HOMA: [3.6, 4.3] }
+};
+function seeded(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; }
+export function historyFor(sex, key) {
+  const p = PARAMS[key];
+  const now = PATIENTS[sex].values[key];
+  if (!p || p.qual || typeof now !== 'number') return null;
+  const explicit = TRENDS[sex][key];
+  const dp = p.dp ?? 1;
+  const round = v => +Number(v).toFixed(dp);
+  const past = explicit || [0, 1].map(i => round(now * (1 + (seeded(sex + key + i) - 0.5) * 0.08)));
+  return VISITS.map((date, i) => ({ date, value: i < 2 ? past[i] : now }));
+}
